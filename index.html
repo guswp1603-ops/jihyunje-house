@@ -80,7 +80,6 @@ header svg{width:100%;max-width:380px;height:auto;justify-self:end;display:block
 <h1>지현제 하우스</h1>
 <div id="next" aria-live="polite"><p>불러오는 중이에요</p></div>
 <ul id="soon"></ul>
-<label id="import" hidden style="display:grid;gap:6px;margin-top:14px">기존 기록이 있으면 백업 파일을 골라 주세요<input id="backup" type="file" accept=".json"></label>
 </div>
 <svg viewBox="0 0 322 200" aria-hidden="true"><rect x="6" y="4" width="310" height="192" rx="34" fill="#ffe1dc"/><path d="M6 148h310v14a34 34 0 0 1-34 34H40a34 34 0 0 1-34-34z" fill="#e9b98c"/><ellipse cx="102" cy="166" rx="60" ry="9" fill="#d19c6c"/><ellipse cx="222" cy="166" rx="60" ry="9" fill="#d19c6c"/><path d="M56 98H44a18 18 0 0 0 0 38h16" fill="none" stroke="#8ed0f8" stroke-width="10"/><path d="M54 86h96v52a28 28 0 0 1-28 28H82a28 28 0 0 1-28-28z" fill="#8ed0f8"/><ellipse cx="102" cy="86" rx="48" ry="10" fill="#d5eefe"/><ellipse cx="102" cy="87" rx="39" ry="6" fill="#9a6845"/><circle cx="85" cy="118" r="4" fill="#1d3c5a"/><circle cx="119" cy="118" r="4" fill="#1d3c5a"/><circle cx="76" cy="129" r="6" fill="#ffb3aa"/><circle cx="128" cy="129" r="6" fill="#ffb3aa"/><path d="M95 126q7 7 14 0" fill="none" stroke="#1d3c5a" stroke-width="3" stroke-linecap="round"/><path d="M268 98h12a18 18 0 0 1 0 38h-16" fill="none" stroke="#ffd66b" stroke-width="10"/><path d="M174 86h96v52a28 28 0 0 1-28 28h-40a28 28 0 0 1-28-28z" fill="#ffd66b"/><ellipse cx="222" cy="86" rx="48" ry="10" fill="#fff0c2"/><ellipse cx="222" cy="87" rx="39" ry="6" fill="#9a6845"/><circle cx="205" cy="118" r="4" fill="#1d3c5a"/><circle cx="239" cy="118" r="4" fill="#1d3c5a"/><circle cx="196" cy="129" r="6" fill="#ffb3aa"/><circle cx="248" cy="129" r="6" fill="#ffb3aa"/><path d="M215 126q7 7 14 0" fill="none" stroke="#1d3c5a" stroke-width="3" stroke-linecap="round"/><g fill="none" stroke="#ffffff" stroke-width="6" stroke-linecap="round"><path d="M104 70c-10-12 10-18 14-30"/><path d="M220 70c10-12-10-18-14-30"/></g><path transform="translate(162 36) scale(1.15)" d="M0 20C-24 3-22-17-9-17c5 0 8 4 9 8 1-4 4-8 9-8 13 0 15 20-9 37z" fill="#ef6f63"/></svg>
 </div>
@@ -407,17 +406,10 @@ function watch(col,put){
   },()=>{clearTimeout(timer);slow();toast('연결이 끊겼어요. 페이지를 다시 열어주세요.')});
 }
 (async()=>{
-  // 빈 저장소일 때만 보이는 백업 가져오기. 형식: {"컬렉션": {"id": {…}}}
-  $('backup').onchange=async ev=>{
-    let data;
-    try{data=JSON.parse(await ev.target.files[0].text())}catch{return toast('백업 파일을 읽지 못했어요.')}
-    for(const [col,rows] of Object.entries(data))for(const [id,row] of Object.entries(rows))if(!await save(()=>db.doc(col+'/'+id).set(row)))return;
-    toast('기록을 모두 옮겼어요.');
-  };
   const {connect}=await import('./firebase.js');
   db=await connect($('login'));
   timer=setTimeout(slow,10000);
-  watch('events',(l,cached)=>{events=l.filter(e=>/^\d{4}-\d\d-\d\d$/.test(e.date));if(l.length||!cached)hero();cal();$('import').hidden=cached||l.length>0});
+  watch('events',(l,cached)=>{events=l.filter(e=>/^\d{4}-\d\d-\d\d$/.test(e.date));if(l.length||!cached)hero();cal()});
   watch('talks',l=>{talks=l;drawTalks()});
   watch('notes',l=>{notes=l;drawNotes()});
   for(const c of Object.keys(D))watch(c,l=>{D[c]=l.filter(x=>typeof x.title==='string');LISTS.filter(o=>o.c===c).forEach(drawList)});

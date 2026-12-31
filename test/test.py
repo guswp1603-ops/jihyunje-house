@@ -1,6 +1,6 @@
 # 준비: pip install playwright && playwright install chromium
 # 실행: python3 test/test.py  (화면 사진은 test/ 폴더에 남는다)
-import functools, http.server, json, os, threading
+import functools, http.server, os, threading
 from playwright.sync_api import sync_playwright as P
 HERE=os.path.dirname(os.path.abspath(__file__))
 class Quiet(http.server.SimpleHTTPRequestHandler):
@@ -12,7 +12,6 @@ mock='''
 const S={events:{a:{title:'테스트 기념일',date:'2027-04-20',kind:'기념일',who:'함께',repeat:'y'},b:{title:'월말 결산',date:'2027-01-31',kind:'돈',who:'함께',repeat:'m'},c:{title:'테스트 생일',date:'2027-04-07',kind:'기념일',who:'현제',repeat:'y'}},talks:{q:{text:'테스트 이야기',done:false,at:1}},notes:{},wants:{w:{title:'테스트 조건',who:'함께',must:'꼭 필요',at:1}},homes:{},savings:{h:{title:'내 집 마련',at:1}},assets:{},trips:{s:{title:'테스트 여행',type:'여행',state:'해봤어',at:1}},study:{},goals:{},reviews:{}};const L={};let n=0;
 const fire=c=>L[c]?.({docs:Object.entries(S[c]).map(([id,d])=>({id,data:()=>d})),metadata:{fromCache:false}});
 const doc=p=>{const [c,i]=p.split('/');return{set:async d=>{S[c][i]=d;fire(c)},update:async d=>{S[c][i]={...S[c][i],...d};fire(c)},delete:async()=>{delete S[c][i];fire(c)}}};
-if(location.hash==='#empty')S.events={};
 export const connect=async()=>({doc,collection:c=>({doc:()=>doc(c+'/n'+n++),add:async d=>doc(c+'/n'+n++).set(d),onSnapshot:f=>{L[c]=f;setTimeout(()=>fire(c),50)}})});'''
 with P() as p:
   b=p.chromium.launch(executable_path=os.environ.get('CHROME'))
@@ -50,10 +49,6 @@ with P() as p:
     g.click('text=오로라 보기');g.click('#del2');g.wait_for_timeout(80);g.click('#toast button');g.wait_for_timeout(80);assert '오로라' in g.inner_text('section[aria-label="함께 해본 일"]')
     go('house');add('눈여겨본 단지',title='단지 <b>',price='85000',size='59');g.click('[data-plan="집"]');assert g.input_value('#fKind')=='집';g.fill('#fTitle','임장');g.click('#evForm button.go');g.wait_for_timeout(80);assert '임장' in g.inner_text('[data-plans="집"]')
     g.screenshot(path=f'{HERE}/h{w}.png',full_page=True)
-    # 빈 저장소에서만 백업 가져오기가 보이고, 가져온 기록이 바로 뜬다
-    g.goto('about:blank');g.goto(url+'#empty',wait_until='domcontentloaded');g.wait_for_selector('#import:visible')
-    g.set_input_files('#backup',{'name':'b.json','mimeType':'application/json','buffer':json.dumps({'events':{'z':{'title':'옮긴 일정','date':'2027-01-02','repeat':''}}}).encode()})
-    g.wait_for_function("document.getElementById('next').innerText.includes('옮긴 일정')");assert not g.locator('#import').is_visible()
     # 구글 로그인 창은 window.open으로 열린다
     assert '[native code]' in g.evaluate('String(window.open)')
     assert not er,er
