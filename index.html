@@ -84,8 +84,8 @@ header h1{margin:0 0 16px 4px}
 </header>
 
 <style>
-main{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:18px;padding-block:18px 64px;align-items:start}
-@media(max-width:820px){main{grid-template-columns:minmax(0,1fr)}}
+main.wrap{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:18px;padding-block:18px 64px;align-items:start}
+@media(max-width:820px){main.wrap{grid-template-columns:minmax(0,1fr)}}
 .bar{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:12px}
 .bar h2{margin-right:auto}
 .bar .x{font-size:26px;color:var(--ink)}
@@ -163,33 +163,51 @@ aside{display:grid;gap:18px;align-content:start}
 <div id="pages"></div>
 
 <style>
-dialog{border:0;border-radius:28px;padding:22px;width:min(460px,calc(100vw - 24px));color:var(--ink);background:#fff}
-dialog::backdrop{background:#12324f88}
-dialog form{display:grid;gap:12px;margin-top:14px}
-dialog label{display:grid;gap:4px;font-size:13px}
-dialog label>*{font-size:14px}
-.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
-.acts{display:flex;gap:8px;justify-content:flex-end}
-#del{margin-right:auto;color:var(--coral);background:none;padding-left:0}
+body:has(.editor:not([hidden])){background:white;padding-bottom:var(--safe)}
+.editor{max-width:740px;margin:auto;padding:0 clamp(18px,5vw,44px) 48px}
+.editor form,#fields{display:grid;gap:22px}
+.editor .tools{position:sticky;top:0;z-index:1;display:grid;grid-template-columns:74px 1fr 74px;align-items:center;gap:6px;padding:12px 0;background:#fffffff5;border-bottom:1px solid var(--line)}
+.tools h1{text-align:center;font-size:17px;letter-spacing:-.025em}
+.tools .back,.editor .delete{background:none;padding:0;text-align:left;font-size:16px}
+.back::before{content:"‹";font-size:26px;vertical-align:-2px;margin-right:5px}
+.tools .go{font-size:16px;padding:0}
+.editor button:disabled{opacity:.5}
+.editor label{display:grid;gap:7px;font-size:14px;font-weight:600;color:var(--soft)}
+.editor :is(input,textarea,select){font:inherit;font-weight:400;font-size:16px;color:var(--ink);min-height:48px;scroll-margin-top:90px}
+.editor textarea{resize:vertical;min-height:140px;line-height:1.65;field-sizing:content}
+.editor textarea.title{background:none;border:0;border-radius:0;padding:0 0 12px;font-size:26px!important;font-weight:700;letter-spacing:-.035em;line-height:1.35;min-height:48px;resize:none;overflow:hidden;border-bottom:1px solid var(--line)}
+.editor .delete{color:var(--coral);justify-self:start}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+@media(max-width:520px){.two:has(input[type=date]){grid-template-columns:1fr}}
 #toast{position:fixed;inset:auto 12px calc(96px + var(--safe));margin:auto;max-width:440px;background:var(--ink);color:#fff;border-radius:14px;padding:10px 16px;display:flex;align-items:center;gap:12px;z-index:9}
 #toast span{flex:1}#toast button{background:#fff;color:var(--ink)}
 </style>
-<dialog id="dlg" aria-labelledby="dlgT">
-<h2 id="dlgT">일정 추가</h2>
+<main class="editor" id="dlg" aria-labelledby="dlgT" hidden>
 <form id="evForm">
-<label>일정<input id="fTitle" required maxlength="80" placeholder="예: 저녁 약속"></label>
+<div class="tools">
+<button class="back" type="button" id="cancel">뒤로</button>
+<h1 id="dlgT" tabindex="-1"></h1>
+<button type="submit" class="go">저장</button>
+</div>
+<label>일정<textarea class="title" rows="1" id="fTitle" required maxlength="80" placeholder="일정 제목"></textarea></label>
 <div class="two"><label>날짜<input id="fDate" type="date" required></label><label>끝나는 날 (선택)<input id="fEnd" type="date"></label></div>
 <div class="two"><label>종류<select id="fKind"><option>약속<option>기념일<option>여행<option>집<option>돈</select></label><label>누구<select id="fWho"><option>함께<option>지현<option>현제</select></label></div>
 <label>반복<select id="fRep"><option value="">반복 안 함<option value="y">매년<option value="m">매달</select></label>
-<label>장소와 챙길 것 (선택)<input id="fNote" maxlength="200"></label>
-<div class="acts"><button type="button" id="del">삭제</button><button type="button" id="cancel">취소</button><button class="go">저장</button></div>
+<label>장소와 챙길 것 (선택)<textarea id="fNote" maxlength="200" rows="4"></textarea></label>
+<button type="button" class="delete" id="del">일정 삭제</button>
 </form>
-</dialog>
-<dialog id="dlg2" aria-labelledby="dlg2T">
-<h2 id="dlg2T"></h2>
-<form id="itForm"><div id="fields" style="display:grid;gap:12px"></div>
-<div class="acts"><button type="button" id="del2" style="margin-right:auto;color:var(--coral);background:none;padding-left:0">삭제</button><button type="button" id="cancel2">취소</button><button class="go">저장</button></div></form>
-</dialog>
+</main>
+<main class="editor" id="dlg2" aria-labelledby="dlg2T" hidden>
+<form id="itForm">
+<div class="tools">
+<button class="back" type="button" id="cancel2">뒤로</button>
+<h1 id="dlg2T" tabindex="-1"></h1>
+<button type="submit" class="go">저장</button>
+</div>
+<div id="fields"></div>
+<button type="button" class="delete" id="del2">기록 삭제</button>
+</form>
+</main>
 <div id="toast" role="status" hidden><span></span><button hidden>되돌리기</button></div>
 
 <!-- module: 여기 함수 이름(open 등)이 브라우저 기능을 덮어쓰지 않게 한다 -->
@@ -282,12 +300,12 @@ function open(e,kind){
   $('dlgT').textContent=e?'일정 고치기':'일정 추가';$('del').hidden=!e;
   $('fTitle').value=e?.title||'';$('fDate').value=e?.date||sel;$('fEnd').value=e?.end||'';
   $('fKind').value=e?.kind||kind||'약속';$('fWho').value=e?.who||'함께';$('fRep').value=e?.repeat||'';$('fNote').value=e?.note||'';
-  $('dlg').showModal();
+  showEditor('dlg',e?'event-edit':'event-new');
 }
 const go=n=>{const t=new Date(vy,vm+n,1);vy=t.getFullYear();vm=t.getMonth();cal()};
 $('prev').onclick=()=>go(-1);$('fwd').onclick=()=>go(1);
 $('now').onclick=()=>{sel=today();[vy,vm]=parts(sel);cal()};
-$('new').onclick=()=>open();$('cancel').onclick=()=>$('dlg').close();
+$('new').onclick=()=>open();$('cancel').onclick=()=>history.back();
 $('cal').onclick=ev=>{const b=ev.target.closest('[data-d]');if(!b)return;const again=b.dataset.d===sel;sel=b.dataset.d;cal();if(again)open()};
 $('day').onclick=ev=>{const b=ev.target.closest('[data-e]');if(b)open(events.find(e=>e.id===b.dataset.e))};
 $('fKind').onchange=()=>{if($('fKind').value==='기념일'&&!$('fRep').value)$('fRep').value='y'};
@@ -297,9 +315,9 @@ $('evForm').onsubmit=async ev=>{
   if(!title)return;
   const body={title,date,end:!repeat&&end>date?end:'',kind:$('fKind').value,who:$('fWho').value,repeat,note:$('fNote').value.trim()};
   const ref=()=>editing?db.doc('events/'+editing.id):db.collection('events').doc();
-  if(await save(()=>ref().set(body))){$('dlg').close();sel=date;[vy,vm]=parts(date);cal()}
+  if(await saveEditor(()=>ref().set(body))){sel=date;[vy,vm]=parts(date);cal()}
 };
-$('del').onclick=()=>{$('dlg').close();remove('events',editing,'일정을 지웠어요.')};
+$('del').onclick=()=>{history.back();remove('events',editing,'일정을 지웠어요.')};
 $('talkForm').onsubmit=async ev=>{ev.preventDefault();const text=$('talk').value.trim();if(text&&await save(()=>db.collection('talks').add({text,done:false,at:Date.now()})))$('talk').value=''};
 $('talks').onchange=async ev=>{const id=ev.target.dataset.t;if(id&&!await save(()=>db.doc('talks/'+id).update({done:ev.target.checked})))drawTalks()};
 $('talks').onclick=ev=>{const id=ev.target.dataset.td;if(id)remove('talks',talks.find(x=>x.id===id),'이야기를 지웠어요.')};
@@ -361,13 +379,54 @@ $('nav').innerHTML=Object.entries(PAGES).map(([k,g])=>`<a href="#${k}"><svg view
 $('pages').innerHTML=Object.entries(PAGES).filter(([,g])=>g.l).map(([k,g])=>`<div class="wrap page" data-page="${k}" hidden><section class="card top"><div><h1>${g.t}</h1><p>${g.q}</p></div><svg viewBox="0 0 104 88" aria-hidden="true">${g.art}</svg></section>`
  +g.l.map((l,i)=>`<section class="card ${['','sky'][i]}" aria-label="${l.t}"><div class="bar"><h2>${l.t}</h2><button class="go" data-new="${l.id}">추가</button></div><div id="${l.id}"></div></section>`).join('')
  +(g.kind?`<section class="card rose" aria-label="다가오는 일정"><div class="bar"><h2>다가오는 일정</h2><button class="go" data-plan="${g.kind}">추가</button></div><div data-plans="${g.kind}"></div></section>`:'')+'</div>').join('');
+// 주소에는 메뉴와 화면 종류만 넣고 입력 내용은 현재 탭에만 둔다.
+let editor=null;
+const parentPage=()=>location.hash.slice(1).split('/')[0]||'home';
+function fitTitle(el){
+  el.style.height='auto';
+  el.style.height=el.scrollHeight+1+'px';
+}
+function showEditor(id,mode){
+  const page=$(id),title=page.querySelector('.title');
+  editor={page,y:scrollY,trigger:document.activeElement};
+  history.pushState(null,'','#'+parentPage()+'/'+mode);
+  document.querySelectorAll('[data-page]').forEach(el=>el.hidden=true);
+  $('nav').hidden=true;
+  page.hidden=false;
+  scrollTo(0,0);
+  page.querySelector('h1').focus({preventScroll:true});
+  if(title){title.oninput=()=>fitTitle(title);fitTitle(title)}
+}
 function route(){
-  const k=Object.hasOwn(PAGES,location.hash.slice(1))?location.hash.slice(1):'home';
+  const last=editor;
+  editor=null;
+  if(last)last.page.hidden=true;
+  $('nav').hidden=false;
+  const k=Object.hasOwn(PAGES,parentPage())?parentPage():'home';
+  // 새로고침 또는 완료된 편집 화면으로 앞으로 가면 원래 목록을 연다.
+  if(location.hash.includes('/'))history.replaceState(null,'','#'+k);
   document.querySelectorAll('[data-page]').forEach(e=>e.hidden=e.dataset.page!==k);
   document.querySelectorAll('#nav a').forEach(a=>a.hash==='#'+k?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
-  scrollTo(0,0);
+  scrollTo(0,last?.y||0);
+  last?.trigger?.focus({preventScroll:true});
 }
 addEventListener('hashchange',route);route();
+addEventListener('resize',()=>{
+  const title=editor?.page.querySelector('.title');
+  if(title)fitTitle(title);
+});
+async function saveEditor(write){
+  const current=editor;
+  if(!current||current.busy)return false;
+  current.busy=true;
+  const buttons=current.page.querySelectorAll('button');
+  buttons.forEach(b=>b.disabled=true);
+  const ok=await save(write);
+  buttons.forEach(b=>b.disabled=false);
+  current.busy=false;
+  if(ok&&editor===current)history.back();
+  return ok;
+}
 function drawList(l){
   const xs=D[l.c].filter(l.only||(()=>true)).sort(l.sort||((a,b)=>(b.at||0)-(a.at||0)));
   $(l.id).innerHTML=xs.map(x=>`<div class="item"><button data-l="${l.id}" data-i="${esc(x.id)}"><strong>${esc(l.name?l.name(x):x.title)}</strong>${(l.tags?.(x)||[]).filter(Boolean).map(t=>`<em>${esc(t)}</em>`).join('')}<small>${esc((l.body?.(x)||[]).filter(Boolean).join('\n'))}</small>${l.bar?.(x)||''}</button>${/^https:\/\//.test(x.link)?`<a href="${esc(x.link)}" target="_blank" rel="noopener">링크 열기</a>`:''}</div>`).join('')||'<p class="empty">아직 비어 있어요. 하나 적어볼까요?</p>';
@@ -386,11 +445,12 @@ function openItem(l,x){
   $('fields').innerHTML=l.f.map(([k,label,type,req])=>{
     const a=`id="g-${k}" ${req?'required':''}`,val=esc(v[k]);
     return `<label>${label}${Array.isArray(type)?`<select ${a}>${type.map(o=>`<option ${o===v[k]?'selected':''}>${o}</option>`).join('')}</select>`
+      :k==='title'&&type==='text'?`<textarea class="title" rows="1" ${a} maxlength="500" placeholder="${label}">${val}</textarea>`
       :type==='area'?`<textarea ${a} rows="3" maxlength="2000">${val}</textarea>`
       :type==='number'?`<input ${a} type="number" inputmode="decimal" min="0" step="any" value="${val}">`
       :type==='year'?`<input ${a} type="number" min="2000" max="2100" value="${val}">`
       :`<input ${a} type="${type}" maxlength="500" ${type==='url'?'pattern="https://.*" placeholder="https://"':''} value="${val}">`}</label>`}).join('');
-  $('dlg2').showModal();
+  showEditor('dlg2',x?'edit':'new');
 }
 $('pages').onclick=ev=>{
   const d=ev.target.closest('button')?.dataset;if(!d)return;
@@ -399,14 +459,14 @@ $('pages').onclick=ev=>{
   if(d.plan){sel=today();open(null,d.plan)}
   if(d.ev)open(events.find(e=>e.id===d.ev));
 };
-$('cancel2').onclick=()=>$('dlg2').close();
-$('del2').onclick=()=>{$('dlg2').close();remove(cur.c,item,'지웠어요.')};
+$('cancel2').onclick=()=>history.back();
+$('del2').onclick=()=>{history.back();remove(cur.c,item,'지웠어요.')};
 $('itForm').onsubmit=async ev=>{
   ev.preventDefault();
   const {id,...body}=item||{at:Date.now()};
   for(const [k,,type] of cur.f){const v=$('g-'+k).value.trim();body[k]=type==='number'&&v?Number(v):v}
   if(!body.title)return;
-  if(await save(()=>(id?db.doc(cur.c+'/'+id):db.collection(cur.c).doc()).set(body)))$('dlg2').close();
+  await saveEditor(()=>(id?db.doc(cur.c+'/'+id):db.collection(cur.c).doc()).set(body));
 };
 LISTS.forEach(drawList);
 

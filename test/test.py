@@ -25,8 +25,15 @@ with P() as p:
     g.click('#fwd');g.click('#fwd');assert '월말' in g.get_attribute('[data-d="2027-02-28"]','aria-label') or g.locator('[data-d="2027-02-28"] em').count()==1
     g.click('#fwd');g.click('#fwd');assert g.locator('[data-d="2027-04-30"] em').count()==1
     g.click('[data-d="2027-04-10"]');g.click('#new');g.fill('#fTitle','제주 <b>여행');g.fill('#fEnd','2027-04-12');g.select_option('#fKind','여행')
+    assert g.url.endswith('#home/event-new') and not g.is_visible('#nav')
+    assert g.evaluate('document.documentElement.scrollWidth')<=w
+    assert g.locator("#evForm").bounding_box()["width"]>=min(w-48,620)
+    g.screenshot(path=f'{HERE}/event{w}.png')
     g.click('#evForm button.go');g.wait_for_timeout(100);assert g.locator('[data-d="2027-04-12"] em').count()==1
-    g.click('.ev');g.click('#del');g.wait_for_timeout(100);assert g.locator('[data-d="2027-04-12"] em').count()==0
+    g.click('.ev');original=g.input_value('#fTitle')
+    g.fill('#fTitle','수정 중');g.go_back();g.wait_for_selector('#nav')
+    g.click('.ev');assert g.input_value('#fTitle')==original
+    g.click('#del');g.wait_for_timeout(100);assert g.locator('[data-d="2027-04-12"] em').count()==0
     g.click('#toast button');g.wait_for_timeout(100);assert g.locator('[data-d="2027-04-12"] em').count()==1
     g.click('[data-w="현제"]');g.fill('#memo','오늘도 고마워');g.click('#send');g.wait_for_timeout(100);g.click('[data-h]');assert '♥' in g.inner_text('#notes')
     g.check('#talks input');g.fill('#talk','봄 여행');g.click('#talkForm button');g.wait_for_timeout(100);assert g.locator('#talks li').count()==2
@@ -34,11 +41,17 @@ with P() as p:
     def go(k): g.click(f'#nav a[href="#{k}"]');g.wait_for_timeout(80)
     def add(sec,**v):
       g.click(f'section[aria-label="{sec}"]:visible [data-new]')
+      assert g.url.endswith('/new') and not g.is_visible('#nav')
+      assert g.evaluate('document.documentElement.scrollWidth')<=w
       for k,x in v.items():
         e=g.locator('#g-'+k); e.select_option(x) if e.evaluate('e=>e.tagName')=='SELECT' else e.fill(x)
       g.click('#itForm button.go');g.wait_for_timeout(80);assert not g.locator('#dlg2').is_visible()
     go('money');add('월말 결산',title='2026-11',total='21000',debt='9000');add('월말 결산',title='2026-12',total='23500',debt='8800',memo='외식 줄이기');
     assert '순자산 1억 4,700만원' in g.inner_text('section[aria-label="월말 결산"]') and '2026년 12월' in g.inner_text('section[aria-label="월말 결산"]')
+    g.click('text=내 집 마련');assert g.url.endswith('#money/edit')
+    g.screenshot(path=f'{HERE}/entry{w}.png')
+    g.fill('#g-title','수정 중');g.click('#cancel2');g.wait_for_selector('#nav')
+    assert g.url.endswith('#money')
     g.click('text=내 집 마련');g.fill('#g-now','3000');g.fill('#g-goal','20000');g.click('#itForm button.go');g.wait_for_timeout(80);assert '15%' in g.inner_text('section[aria-label="모으는 돈"]')
     assert 'D-32' in g.inner_text('[data-plans="돈"]')
     g.screenshot(path=f'{HERE}/m{w}.png',full_page=True)
