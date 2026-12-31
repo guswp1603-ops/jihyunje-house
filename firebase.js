@@ -4,10 +4,10 @@ import {getFirestore, doc, collection, setDoc, updateDoc, deleteDoc, addDoc, onS
 
 // Firebase 콘솔 > 프로젝트 설정 > 내 앱에 나오는 값. 공개되어도 되는 값이고, 접근은 firestore.rules가 막는다.
 const app = initializeApp({
-  apiKey: 'YOUR_API_KEY',
-  authDomain: 'YOUR_PROJECT.firebaseapp.com',
-  projectId: 'YOUR_PROJECT',
-  appId: 'YOUR_APP_ID'
+  apiKey: 'AIzaSyDZ5QCHP50MXkGMd-rjfz_MPMi7G6tBelA',
+  authDomain: 'jihyunje-house.firebaseapp.com',
+  projectId: 'jihyunje-house',
+  appId: '1:178620080348:web:7fe4f6fceb45c237785419'
 });
 
 // 로그인될 때까지 box를 보여주고, 로그인되면 index.html이 쓰는 저장소를 돌려준다
