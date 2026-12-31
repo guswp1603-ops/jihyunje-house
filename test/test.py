@@ -54,6 +54,8 @@ with P() as p:
     g.goto('about:blank');g.goto(url+'#empty',wait_until='domcontentloaded');g.wait_for_selector('#import:visible')
     g.set_input_files('#backup',{'name':'b.json','mimeType':'application/json','buffer':json.dumps({'events':{'z':{'title':'옮긴 일정','date':'2027-01-02','repeat':''}}}).encode()})
     g.wait_for_function("document.getElementById('next').innerText.includes('옮긴 일정')");assert not g.locator('#import').is_visible()
+    # 구글 로그인 창은 window.open으로 열린다
+    assert '[native code]' in g.evaluate('String(window.open)')
     assert not er,er
     assert g.evaluate('document.documentElement.scrollWidth')<=w
 print('모두 통과')

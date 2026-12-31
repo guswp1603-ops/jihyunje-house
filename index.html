@@ -187,7 +187,8 @@ dialog label>*{font-size:14px}
 </dialog>
 <div id="toast" role="status" hidden><span></span><button hidden>되돌리기</button></div>
 
-<script>
+<!-- module: 여기 함수 이름(open 등)이 브라우저 기능을 덮어쓰지 않게 한다 -->
+<script type="module">
 {
 const $=i=>document.getElementById(i);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
