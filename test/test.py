@@ -79,32 +79,35 @@ with P() as p:
     assert g.locator('#talks li').count()==2
     g.click('#newMeeting');assert g.input_value('#fKind')=='회의'
     g.fill('#fTitle','테스트 회의');g.fill('#fDate','2026-12-31')
-    g.locator('#agendaChoices label').filter(has_text='테스트 안건').locator('input').check()
+    assert not g.is_visible('#meetingFields') and not g.is_visible('#addTask')
     g.click('#evForm button.go');g.wait_for_selector('#meetingDates button')
-    assert '테스트 안건' in g.inner_text('#meetingDates')
+    assert '테스트 안건' in g.inner_text('#talks')
     go('home');assert '테스트 회의' in g.inner_text('#day')
     assert not g.locator('#homeTasks input').count()
     go('meeting');g.click('#meetingDates button')
-    assert g.locator('#agendaChoices input:checked').count()==1
+    assert g.is_visible('#meetingFields') and '논의 내용' in g.inner_text('#meetingFields')
+    g.locator('#agendaChoices label').filter(has_text='테스트 안건').locator('input').check()
     g.fill('#minutes','논의 내용 <b>');g.click('#addTask')
-    g.fill('#taskRows input','테스트 할 일');g.select_option('#taskRows select',index=1)
-    g.click('#addTask');g.locator('#taskRows input').last.fill('할 일 2')
+    g.fill('#taskRows input[aria-label="할 일 내용"]','테스트 할 일');g.fill('#taskRows input[type=date]','2027-01-15');g.select_option('#taskRows select',index=1)
+    g.click('#addTask');g.locator('#taskRows input[aria-label="할 일 내용"]').last.fill('할 일 2')
     assert g.evaluate('document.documentElement.scrollWidth')<=w
     g.screenshot(path=f'{HERE}/minutes{w}.png',full_page=True)
     g.click('#evForm button.go');g.wait_for_selector('#minutesList button')
     assert '논의 내용 <b>' in g.inner_text('#minutesList') and not g.locator('#minutesList b').count()
     g.click('#newMeeting');g.fill('#fTitle','다음 회의');g.click('#evForm button.go');g.wait_for_selector('#meetingDates button')
     assert g.locator('#meetingDates button').count()==1
-    g.locator('#talks input').first.click();g.wait_for_timeout(100)
+    assert '테스트 안건' not in g.inner_text('#talks') and '테스트 이야기' in g.inner_text('#talks')
     g.evaluate('scrollTo(0,0)');g.screenshot(path=f'{HERE}/meet{w}.png',full_page=True)
     assert g.evaluate('document.documentElement.scrollWidth')<=w
     go('home')
+    assert g.is_visible('section[aria-label="To do"]') and '2027-01-15' in g.inner_text('#homeTasks')
     assert g.locator('#homeTasks input').count()==2 and '테스트 할 일' in g.inner_text('#homeTasks')
     assert g.locator('#homeTasks').bounding_box()['y']<g.locator('#notes').bounding_box()['y']
     g.locator('#homeTasks input').first.click();g.wait_for_selector('#homeTasks summary')
     go('meeting');g.click('#minutesList button')
-    assert g.input_value('#minutes')=='논의 내용 <b>' and g.locator('#taskRows input').count()==2
+    assert g.input_value('#minutes')=='논의 내용 <b>' and g.locator('#taskRows .taskRow').count()==2
     assert g.locator('#agendaChoices input:checked').count()==1
+    assert g.locator('#taskRows input[type=date]').first.input_value()=='2027-01-15'
     g.fill('#minutes','수정');g.click('#evForm button.go');g.wait_for_selector('#nav')
     go('home');assert g.locator('#homeTasks input:checked').count()==1
     g.click('#homeTasks summary');g.click('#homeTasks details input');g.wait_for_timeout(100)

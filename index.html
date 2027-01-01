@@ -211,10 +211,16 @@ main.wrap{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:
 #meeting .item small{margin-top:5px}
 #meeting .item p{font-weight:400;color:var(--ink);white-space:pre-wrap;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;margin-top:8px}
 #taskRows{display:grid;gap:10px}
-.taskRow{display:grid;grid-template-columns:minmax(0,1fr) 110px 40px;gap:6px;align-items:center}
+.taskRow{display:grid;grid-template-columns:minmax(0,1fr) 100px 168px 40px;gap:8px;align-items:end}
 .taskRow .x{width:40px}
 #taskRows :is(input,select){padding-inline:10px}
-@media(max-width:500px){.taskRow{grid-template-columns:minmax(0,1fr) 86px 32px}.taskRow .x{width:32px}}
+@media(max-width:640px){
+ .taskRow{grid-template-columns:minmax(0,1fr) minmax(0,1.35fr) 32px;border-bottom:1px solid var(--line);padding-bottom:16px}
+ .taskRow>input{grid-column:1/3}
+ .taskRow .x{grid-area:1/3;width:32px}
+ .taskRow label:last-of-type{grid-column:2/4}
+}
+#homeTasks time{color:var(--blue);font-weight:600}
 #scheduleFields{display:grid;gap:22px}
 #scheduleToggle{display:flex;justify-content:space-between;align-items:center;gap:8px;text-align:left;border-radius:14px}
 #scheduleToggle::after{content:"일정 수정";flex:none;font-size:14px}
@@ -253,8 +259,8 @@ aside{display:grid;gap:18px;align-content:start}
 .note .heart{color:var(--coral);font-size:22px}
 </style>
 <aside>
-<section class="card" aria-label="회의 할 일">
-<div class="bar"><h2>회의 할 일</h2><a class="meetingLink" href="#meeting">회의 보기 ›</a></div>
+<section class="card" aria-label="To do">
+<div class="bar"><h2>To do</h2><a class="meetingLink" href="#meeting">회의 보기 ›</a></div>
 <div id="homeTasks"></div>
 </section>
 <section class="card rose" aria-label="서로에게 메모">
@@ -271,7 +277,7 @@ aside{display:grid;gap:18px;align-content:start}
 <section class="card"><h2>회의 일정</h2><div id="meetingDates"></div></section>
 <section class="card sky" aria-label="논의 안건">
 <h2>논의 안건</h2>
-<p class="hint">체크하면 논의가 끝난 안건으로 표시돼요.</p>
+<p class="hint">회의 기록에 선택해 저장한 안건은 이 목록에서 빠져요.</p>
 <form class="add" id="talkForm"><input id="talk" maxlength="200" aria-label="새 논의 안건" placeholder="미리 이야기할 주제"><button class="go">추가</button></form>
 <ul id="talks"></ul>
 </section>
@@ -332,7 +338,7 @@ body:has(.editor:not([hidden])){background:white;padding-bottom:var(--safe)}
 </div>
 <div id="meetingFields" hidden>
 <section><h2>논의 안건</h2><div id="agendaChoices"></div></section>
-<label>회의록<textarea id="minutes" rows="6" maxlength="12000" placeholder="논의 내용과 결정한 사항을 적어 주세요."></textarea></label>
+<label>논의 내용<textarea id="minutes" rows="6" maxlength="12000" placeholder="논의 내용과 결정한 사항을 적어 주세요."></textarea></label>
 <section id="actionFields">
 <div class="bar"><h2>할 일</h2><button type="button" id="addTask">＋ 할 일</button></div>
 <div id="taskRows"></div>
@@ -433,8 +439,13 @@ function cal(){
   const es=events.filter(e=>on(e,sel)).sort((a,b)=>(a.startTime||'').localeCompare(b.startTime||''));
   $('day').innerHTML=`<h3>${nice(sel)}</h3>`+(es.map(e=>`<button class="ev" data-e="${esc(e.id)}" style="--k:${color(e.kind)}"><span>${esc(e.title)}<small>${esc([eventTime(e),e.who,e.kind,{y:'매년',m:'매달'}[e.repeat],e.note].filter(Boolean).join(' · '))}</small></span></button>`).join('')||'<p class="empty">아직 일정이 없어요.</p>');
 }
+// 회의에 남긴 안건을 기준으로 표시한다. 선택을 취소하고 저장하면 다시 나타난다.
+function availableTalks(){
+  const recorded=new Set(events.flatMap(e=>(e.meeting?.agenda||[]).map(a=>a.id)));
+  return talks.filter(x=>!recorded.has(x.id));
+}
 function drawTalks(){
-  const l=[...talks].sort((a,b)=>!!a.done-!!b.done||(b.at||0)-(a.at||0));
+  const l=availableTalks().sort((a,b)=>!!a.done-!!b.done||(b.at||0)-(a.at||0));
   $('talks').innerHTML=l.map(x=>`<li><label class="${x.done?'done':''}"><input type="checkbox" id="t-${esc(x.id)}" data-t="${esc(x.id)}" ${x.done?'checked':''}>${esc(x.text)}</label><button class="x" data-td="${esc(x.id)}" aria-label="지우기">×</button></li>`).join('')||'<li class="empty">함께 논의할 안건을 적어 주세요.</li>';
 }
 function drawNotes(){
@@ -458,7 +469,8 @@ function addTask(task){
   row.className='taskRow';
   row.dataset.key=task?.key||crypto.randomUUID();
   row.innerHTML=`<input aria-label="할 일 내용" placeholder="할 일 입력" maxlength="300" value="${esc(task?.text)}">
-    <select aria-label="담당자">${WHO.map(w=>`<option ${task?.who===w?'selected':''}>${w}</option>`).join('')}</select>
+    <label>담당자<select aria-label="담당자">${WHO.map(w=>`<option ${task?.who===w?'selected':''}>${w}</option>`).join('')}</select></label>
+    <label>기한 (선택)<input aria-label="기한" type="date" value="${esc(task?.due)}"></label>
     <button type="button" class="x" aria-label="할 일 삭제">×</button>`;
   row.querySelector('button').onclick=()=>row.remove();
   $('taskRows').append(row);
@@ -467,13 +479,13 @@ function addTask(task){
 $('addTask').onclick=()=>addTask();
 function taskValues(){
   return [...$('taskRows').children].map(row=>({
-    key:row.dataset.key,text:row.querySelector('input').value.trim(),who:row.querySelector('select').value
+    key:row.dataset.key,text:row.querySelector('input').value.trim(),who:row.querySelector('select').value,due:row.querySelector('[type=date]').value
   })).filter(task=>task.text);
 }
 // 공통 안건을 지워도 선택했던 회의에는 그때의 내용이 남는다.
 function showAgenda(selected){
   const items=new Map(selected.map(x=>[x.id,x.text]));
-  for(const x of talks)if(!x.done&&!items.has(x.id))items.set(x.id,x.text);
+  for(const x of availableTalks())if(!x.done&&!items.has(x.id))items.set(x.id,x.text);
   $('agendaChoices').innerHTML=[...items].map(([id,text])=>
     `<label><input type="checkbox" value="${esc(id)}" ${selected.some(x=>x.id===id)?'checked':''}><span>${esc(text)}</span></label>`
   ).join('')||'<p class="empty">회의 탭에 논의 안건을 먼저 추가해 주세요.</p>';
@@ -490,7 +502,7 @@ function foldSchedule(fold){
 $('scheduleToggle').onclick=()=>foldSchedule(!$('scheduleFields').hidden);
 function meetingFields(){
   const active=$('fKind').value==='회의';
-  $('meetingFields').hidden=!active;
+  $('meetingFields').hidden=!active||!editing;
   $('scheduleToggle').hidden=!active||!editing;
   foldSchedule(false);
   $('dlgT').textContent=active?(editing?'회의 기록':'회의 일정 추가'):(editing?'일정 고치기':'일정 추가');
@@ -508,7 +520,7 @@ function loadMeeting(e){
 }
 function drawMeetings(){
   const list=events.filter(e=>e.kind==='회의');
-  const complete=e=>e.meeting?.minutes||e.meeting?.tasks?.length;
+  const complete=e=>e.meeting?.agenda?.length||e.meeting?.minutes||e.meeting?.tasks?.length;
   const order=(a,b)=>(a.date+(a.startTime||'')).localeCompare(b.date+(b.startTime||''));
   const render=e=>{
     const record=e.meeting,agenda=record?.agenda||[],tasks=record?.tasks||[];
@@ -521,13 +533,13 @@ function drawMeetings(){
   const scheduled=pending.filter(e=>(e.end||e.date)>=today());
   const past=pending.filter(e=>(e.end||e.date)<today()).reverse();
   $('meetingDates').innerHTML=[...scheduled,...past].map(render).join('')||'<p class="empty">일정을 추가하고 이번 회의에서 다룰 안건을 골라 보세요.</p>';
-  $('minutesList').innerHTML=list.filter(complete).sort(order).reverse().map(render).join('')||'<p class="empty">회의 일정을 열어 논의 내용이나 할 일을 저장하면 여기에 모여요.</p>';
+  $('minutesList').innerHTML=list.filter(complete).sort(order).reverse().map(render).join('')||'<p class="empty">회의 일정을 열어 기록을 저장하면 여기에 모여요.</p>';
   const todo=[],done=[];
   for(const e of list.sort(order).reverse()){
     for(const task of e.meeting?.tasks||[]){
       const checked=e.actionDone?.[task.key]===true;
       (checked?done:todo).push(`<label><input type="checkbox" data-event="${esc(e.id)}" data-task="${esc(task.key)}" ${checked?'checked':''}>
-        <span>${esc(task.text)}<small>${esc(task.who)} · ${esc(e.title)}</small></span></label>`);
+        <span>${esc(task.text)}<small>${task.due?`<time datetime="${esc(task.due)}">기한 ${esc(task.due)}</time> · `:''}${esc(task.who)} · ${esc(e.title)}</small></span></label>`);
     }
   }
   const expanded=$('homeTasks').querySelector('details')?.open;
@@ -581,7 +593,7 @@ $('evForm').onsubmit=async ev=>{
       $('fEndTime').focus();return;
     }
   }
-  if(body.kind==='회의'){
+  if(body.kind==='회의'&&editing){
     body.meeting={agenda:agendaValues(),minutes:$('minutes').value.trim(),tasks:taskValues()};
   }
   // 일정 편집은 홈에서 체크한 완료 상태를 덮어쓰지 않는다.
@@ -1191,7 +1203,7 @@ function watch(col,put){
   db=await connect($('login'));
   $('who').textContent=db.me+' 이름으로 남겨요.';
   timer=setTimeout(slow,10000);
-  watch('events',(l,cached)=>{events=l.filter(e=>/^\d{4}-\d\d-\d\d$/.test(e.date));if(l.length||!cached)hero();cal()});
+  watch('events',(l,cached)=>{events=l.filter(e=>/^\d{4}-\d\d-\d\d$/.test(e.date));if(l.length||!cached)hero();cal();drawTalks()});
   watch('talks',l=>{
     talks=l;drawTalks();
     if(!$('dlg').hidden)showAgenda(agendaValues());
