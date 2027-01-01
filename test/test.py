@@ -9,9 +9,12 @@ web=http.server.ThreadingHTTPServer(('127.0.0.1',0),functools.partial(Quiet,dire
 threading.Thread(target=web.serve_forever,daemon=True).start()
 # firebase.js 자리에 끼우는 가짜 저장소. 날짜와 이름은 모두 지어낸 값이다.
 mock='''
-const S={events:{a:{title:'테스트 기념일',date:'2027-04-20',kind:'기념일',who:'함께',repeat:'y'},b:{title:'월말 결산',date:'2027-01-31',kind:'돈',who:'함께',repeat:'m'},c:{title:'테스트 생일',date:'2027-04-07',kind:'기념일',who:'현제',repeat:'y'}},talks:{q:{text:'테스트 이야기',done:false,at:1}},notes:{},wants:{w:{title:'테스트 조건',who:'함께',must:'꼭 필요',at:1}},homes:{},savings:{h:{title:'내 집 마련',at:1}},assets:{},trips:{s:{title:'테스트 여행',type:'여행',state:'해봤어',at:1}},study:{},goals:{},reviews:{},meals:{m:{title:'기존 식단',slot:'점심',date:'2026-12-30'}},pantry:{p:{title:'기존 재료',place:'냉장',amount:'테스트'}},menus:{o:{title:'2026-12-21',mon:'지난주 메뉴',tue:'[한식] 테스트국 (계란, 대파(반 개))'},a:{title:'[한식] 두부부침 (두부, 계란)'},b:{title:'[일식] 테스트 요리 (양배추, 당근)'}}};const L={};let n=0;
+const S={events:{a:{title:'테스트 기념일',date:'2027-04-20',kind:'기념일',who:'함께',repeat:'y'},b:{title:'월말 결산',date:'2027-01-31',kind:'돈',who:'함께',repeat:'m'},c:{title:'테스트 생일',date:'2027-04-07',kind:'기념일',who:'현제',repeat:'y'}},talks:{q:{text:'테스트 이야기',done:false,at:1}},notes:{},wants:{w:{title:'테스트 조건',who:'함께',must:'꼭 필요',at:1}},homes:{},savings:{h:{title:'내 집 마련',at:1}},assets:{},meals:{m:{title:'기존 식단',slot:'점심',date:'2026-12-30'}},pantry:{p:{title:'기존 재료',place:'냉장',amount:'테스트'}},menus:{o:{title:'2026-12-21',mon:'지난주 메뉴',tue:'[한식] 테스트국 (계란, 대파(반 개))'},a:{title:'[한식] 두부부침 (두부, 계란)'},b:{title:'[일식] 테스트 요리 (양배추, 당근)'}}};const L={};let n=0;
 const fire=c=>L[c]?.({docs:Object.entries(S[c]).map(([id,d])=>({id,data:()=>d})),metadata:{fromCache:false}});
-const doc=p=>{const [c,i]=p.split('/');return{set:async d=>{S[c][i]=d;fire(c)},update:async d=>{S[c][i]={...S[c][i],...d};fire(c)},delete:async()=>{delete S[c][i];fire(c)}}};
+const doc=p=>{const [c,i]=p.split('/');return{set:async d=>{S[c][i]=d;fire(c)},update:async d=>{for(const [key,value] of Object.entries(d)){
+const [field,nested]=key.split('.');
+if(nested)(S[c][i][field]??={})[nested]=value;else S[c][i][field]=value;
+}fire(c)},delete:async()=>{delete S[c][i];fire(c)}}};
 export const connect=async()=>({me:'현제',doc,collection:c=>({doc:()=>doc(c+'/n'+n++),add:async d=>doc(c+'/n'+n++).set(d),onSnapshot:f=>{L[c]=f;setTimeout(()=>fire(c),50)}})});
 export {S,fire};'''
 # 화면 시험 중 실제 Firebase에 연결하지 않고, 성공한 경우에만 변경을 한꺼번에 반영한다.
@@ -66,9 +69,47 @@ with P() as p:
     assert '14:00' not in timed.inner_text()
     timed.click();g.click('#del');g.wait_for_selector('#nav')
     assert g.inner_text('#who')=='현제 이름으로 남겨요.' and g.locator('#who button').count()==0;g.fill('#memo','오늘도 고마워');g.click('#send');g.wait_for_timeout(100);g.click('[data-h]');assert '♥' in g.inner_text('#notes') and '현제,' in g.inner_text('#notes')
-    g.check('#talks input');g.fill('#talk','봄 여행');g.click('#talkForm button');g.wait_for_timeout(100);assert g.locator('#talks li').count()==2
+    def go(k):g.click(f'#nav a[href="#{k}"]');g.wait_for_timeout(80)
+    assert g.locator('#nav a').all_inner_texts()==['홈','집','부엌','돈','회의']
+    assert not g.is_visible('#talks')
+    assert not g.locator('[data-page=trip],[data-page=goal],[data-page=study]').count()
+    go('meeting')
+    assert '테스트 이야기' in g.inner_text('#talks')
+    g.fill('#talk','테스트 안건');g.click('#talkForm button');g.wait_for_timeout(100)
+    assert g.locator('#talks li').count()==2
+    g.click('#newMeeting');assert g.input_value('#fKind')=='회의'
+    g.fill('#fTitle','테스트 회의');g.fill('#fDate','2026-12-31')
+    g.locator('#agendaChoices label').filter(has_text='테스트 안건').locator('input').check()
+    g.click('#evForm button.go');g.wait_for_selector('#meetingDates button')
+    assert '테스트 안건' in g.inner_text('#meetingDates')
+    go('home');assert '테스트 회의' in g.inner_text('#day')
+    assert not g.locator('#homeTasks input').count()
+    go('meeting');g.click('#meetingDates button')
+    assert g.locator('#agendaChoices input:checked').count()==1
+    g.fill('#minutes','논의 내용 <b>');g.click('#addTask')
+    g.fill('#taskRows input','테스트 할 일');g.select_option('#taskRows select',index=1)
+    g.click('#addTask');g.locator('#taskRows input').last.fill('할 일 2')
+    assert g.evaluate('document.documentElement.scrollWidth')<=w
+    g.screenshot(path=f'{HERE}/minutes{w}.png',full_page=True)
+    g.click('#evForm button.go');g.wait_for_selector('#minutesList button')
+    assert '논의 내용 <b>' in g.inner_text('#minutesList') and not g.locator('#minutesList b').count()
+    g.click('#newMeeting');g.fill('#fTitle','다음 회의');g.click('#evForm button.go');g.wait_for_selector('#meetingDates button')
+    assert g.locator('#meetingDates button').count()==1
+    g.locator('#talks input').first.click();g.wait_for_timeout(100)
+    g.evaluate('scrollTo(0,0)');g.screenshot(path=f'{HERE}/meet{w}.png',full_page=True)
+    assert g.evaluate('document.documentElement.scrollWidth')<=w
+    go('home')
+    assert g.locator('#homeTasks input').count()==2 and '테스트 할 일' in g.inner_text('#homeTasks')
+    assert g.locator('#homeTasks').bounding_box()['y']<g.locator('#notes').bounding_box()['y']
+    g.locator('#homeTasks input').first.click();g.wait_for_selector('#homeTasks summary')
+    go('meeting');g.click('#minutesList button')
+    assert g.input_value('#minutes')=='논의 내용 <b>' and g.locator('#taskRows input').count()==2
+    assert g.locator('#agendaChoices input:checked').count()==1
+    g.fill('#minutes','수정');g.click('#evForm button.go');g.wait_for_selector('#nav')
+    go('home');assert g.locator('#homeTasks input:checked').count()==1
+    g.click('#homeTasks summary');g.click('#homeTasks details input');g.wait_for_timeout(100)
+    assert not g.locator('#homeTasks input:checked').count()
     g.evaluate('document.activeElement.blur();scrollTo(0,0);document.getElementById("toast").hidden=true');g.wait_for_timeout(500);g.screenshot(path=f'{HERE}/s{w}.png',full_page=True)
-    def go(k): g.click(f'#nav a[href="#{k}"]');g.wait_for_timeout(80)
     def add(sec,**v):
       g.click(f'section[aria-label="{sec}"]:visible [data-new]')
       assert g.url.endswith('/new') and not g.is_visible('#nav')
@@ -85,11 +126,6 @@ with P() as p:
     g.click('text=내 집 마련');g.fill('#g-now','3000');g.fill('#g-goal','20000');g.click('#itForm button.go');g.wait_for_timeout(80);assert '15%' in g.inner_text('section[aria-label="모으는 돈"]')
     assert 'D-32' in g.inner_text('[data-plans="돈"]')
     g.screenshot(path=f'{HERE}/m{w}.png',full_page=True)
-    go('study');add('뉴스와 질문',title='금리 <i>',link='https://a.b/?x=1&y=2');add('용어 사전',title='LTV');assert 'LTV' in g.inner_text('section[aria-label="용어 사전"]');assert g.locator('#pages a').get_attribute('href')=='https://a.b/?x=1&y=2'
-    go('goal');add('한 해 돌아보기',happy='테스트 순간');assert '2026년' in g.inner_text('section[aria-label="한 해 돌아보기"]')
-    go('trip');add('하고 싶은 일',title='오로라 보기',type='버킷리스트',when='2028년 겨울',budget='600');g.screenshot(path=f'{HERE}/r{w}.png',full_page=True)
-    g.click('text=오로라 보기');g.select_option('#g-state','해봤어');g.click('#itForm button.go');g.wait_for_timeout(80);assert '오로라' in g.inner_text('section[aria-label="함께 해본 일"]')
-    g.click('text=오로라 보기');g.click('#del2');g.wait_for_timeout(80);assert g.locator('#toast button').count()==0 and '오로라' not in g.inner_text('section[aria-label="함께 해본 일"]')
     go('house');add('눈여겨본 단지',title='단지 <b>',price='85000',size='59');g.click('[data-plan="집"]');assert g.input_value('#fKind')=='집';g.fill('#fTitle','임장');g.click('#evForm button.go');g.wait_for_timeout(80);assert '임장' in g.inner_text('[data-plans="집"]')
     g.screenshot(path=f'{HERE}/h{w}.png',full_page=True)
     # 기존 부엌 기록, 주간 메모, 재료 선택과 정렬
