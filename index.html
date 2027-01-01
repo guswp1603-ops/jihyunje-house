@@ -40,6 +40,9 @@ nav svg{width:22px;height:22px}
 .top{grid-column:1/-1;display:flex;align-items:center;gap:16px;justify-content:space-between}
 .top h1{font-size:22px}.top p{color:var(--soft);margin-top:4px}
 .top svg{display:none}
+.cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.cols>div+div{border-left:1px solid var(--line);padding-left:16px}
+.cols h3{font-size:15px;margin-bottom:4px}
 .item{border-bottom:1px solid #1d3c5a1f}
 .item:last-child{border:0}
 .item button{display:block;width:100%;background:none;border-radius:0;padding:11px 0;text-align:left}
@@ -134,8 +137,7 @@ aside{display:grid;gap:18px;align-content:start}
 #talks label{flex:1;display:flex;gap:12px;align-items:center;padding:10px 0;min-height:44px}
 #talks input{width:22px;height:22px;min-height:0;flex:none;accent-color:var(--blue)}
 #talks .done{color:var(--soft);text-decoration:line-through}
-#who{display:flex;gap:6px;margin:12px 0 8px}
-#who button[aria-pressed=true]{background:var(--blue);color:#fff}
+#who{color:var(--soft);margin:4px 0 12px}
 #memo{min-height:84px;resize:vertical}
 #send{margin-top:8px;width:100%}
 #notes{display:grid;gap:12px;margin-top:18px}
@@ -154,7 +156,7 @@ aside{display:grid;gap:18px;align-content:start}
 </section>
 <section class="card rose" aria-label="서로에게 메모">
 <h2>서로에게 메모</h2>
-<div id="who" role="group" aria-label="쓰는 사람"></div>
+<p id="who"></p>
 <form id="memoForm"><textarea id="memo" maxlength="1000" aria-label="메모 내용" placeholder="고마웠던 일, 부탁, 응원 한마디"></textarea><button class="go" id="send">메모 남기기</button></form>
 <div id="notes"></div>
 </section>
@@ -241,9 +243,8 @@ function next(e,t){
   return c.find(x=>x>=t);
 }
 
-let db=null,events=[],talks=[],notes=[],sel=today(),editing=null,me='지현',undo=null,tid;
+let db=null,events=[],talks=[],notes=[],sel=today(),editing=null,undo=null,tid;
 let [vy,vm]=parts(sel);
-try{const v=localStorage.getItem('me');if(v==='지현'||v==='현제')me=v}catch{}
 
 function toast(msg,back){
   $('toast').hidden=false;$('toast').firstChild.textContent=msg;
@@ -293,7 +294,6 @@ function drawNotes(){
   const l=[...notes].sort((a,b)=>(b.at||0)-(a.at||0));
   $('notes').innerHTML=l.map(x=>{const d=new Date(Number(x.at)||0);return `<div class="note ${x.from==='현제'?'b':''}"><p>${esc(x.text)}</p><div><span>${esc(x.from)}, ${d.getMonth()+1}월 ${d.getDate()}일</span><button class="x heart" data-h="${esc(x.id)}" aria-pressed="${!!x.heart}" aria-label="하트">${x.heart?'♥':'♡'}</button><button class="x" data-nd="${esc(x.id)}" aria-label="지우기">×</button></div></div>`}).join('')||'<p class="empty">첫 메모를 남겨보세요.</p>';
 }
-function drawWho(){$('who').innerHTML=['지현','현제'].map(n=>`<button type="button" data-w="${n}" aria-pressed="${n===me}">${n}</button>`).join('')}
 
 function open(e,kind){
   editing=e||null;
@@ -321,8 +321,7 @@ $('del').onclick=()=>{history.back();remove('events',editing,'일정을 지웠�
 $('talkForm').onsubmit=async ev=>{ev.preventDefault();const text=$('talk').value.trim();if(text&&await save(()=>db.collection('talks').add({text,done:false,at:Date.now()})))$('talk').value=''};
 $('talks').onchange=async ev=>{const id=ev.target.dataset.t;if(id&&!await save(()=>db.doc('talks/'+id).update({done:ev.target.checked})))drawTalks()};
 $('talks').onclick=ev=>{const id=ev.target.dataset.td;if(id)remove('talks',talks.find(x=>x.id===id),'이야기를 지웠어요.')};
-$('who').onclick=ev=>{const w=ev.target.dataset.w;if(w){me=w;try{localStorage.setItem('me',w)}catch{}drawWho()}};
-$('memoForm').onsubmit=async ev=>{ev.preventDefault();const text=$('memo').value.trim();if(text&&await save(()=>db.collection('notes').add({text,from:me,heart:false,at:Date.now()})))$('memo').value=''};
+$('memoForm').onsubmit=async ev=>{ev.preventDefault();const text=$('memo').value.trim();if(text&&await save(()=>db.collection('notes').add({text,from:db.me,heart:false,at:Date.now()})))$('memo').value=''};
 $('notes').onclick=ev=>{
   const {h,nd}=ev.target.dataset;
   if(h){const x=notes.find(n=>n.id===h);save(()=>db.doc('notes/'+h).update({heart:!x.heart}))}
@@ -335,6 +334,10 @@ const won=n=>{const a=Math.abs(n),e=Math.floor(a/1e4),r=a%1e4;return (n<0?'-':''
 const bar=(v,max)=>max>0?`<u><i style="width:${Math.max(0,Math.min(100,v/max*100))}%"></i></u>`:'';
 const net=x=>(Number(x.total)||0)-(Number(x.debt)||0);
 const D={}; // 목록별 데이터
+const WEEK=Object.entries({mon:'월',tue:'화',wed:'수',thu:'목',fri:'금',sat:'토',sun:'일'});
+// 빨리 먹어야 하는 것부터, 기한이 없으면 맨 뒤
+const byUntil=(a,b)=>(a.until||'9')<(b.until||'9')?-1:1;
+const left=x=>{if(!x.until)return '';const n=diff(today(),x.until);return n<0?'기한 지남':n?'D-'+n:'오늘까지'};
 // f: [이름, 라벨, 종류(배열이면 고르기), 필수]
 const PAGES={
  home:{n:'홈'},
@@ -343,6 +346,18 @@ const PAGES={
   l:[{c:'wants',t:'우리의 기준',f:[['title','조건','text',1],['who','누구',WHO],['must','구분',['꼭 필요','양보 가능']]],tags:x=>[x.who,x.must]},
    {c:'homes',t:'눈여겨본 단지',f:[['title','동네와 단지','text',1],['state','상태',['관심','임장 예정','다녀옴','보류']],['size','전용면적 (㎡)','number'],['price','가격 (만원)','number'],['seen','가격 확인한 날','date'],['memo','느낀 점','area']],
     tags:x=>[x.state],body:x=>[[x.size&&x.size+'㎡',x.price&&won(x.price),x.seen&&x.seen.replaceAll('-','.')+' 확인'].filter(Boolean).join(' · '),x.memo]}]},
+ kitchen:{n:'부엌',t:'우리 집 부엌',q:'기한이 가까운 재료로 무엇을 해 먹을까?',
+  art:'<rect x="28" y="6" width="48" height="76" rx="10" fill="#8ed0f8"/><path d="M28 34h48" stroke="#fff" stroke-width="4"/><path d="M38 16v10M38 42v14" stroke="#1f6fae" stroke-width="5" stroke-linecap="round"/>',
+  l:[{c:'meals',t:'식단',preset:{get date(){return today()},slot:'저녁'},f:[['title','메뉴','text',1],['date','날짜','date',1],['slot','언제',['아침','점심','저녁','간식']],['use','쓸 재료','text'],['memo','메모, 장볼 것','area']],
+    // 오늘부터 가까운 순서, 지난 식단은 아래에 최근 순서
+    sort:(a,b)=>{const t=today(),p=a.date<t,q=b.date<t,o='아침점심저녁간식',k=x=>x.date+o.indexOf(x.slot);return p!==q?p-q:(k(a)<k(b)?-1:1)*(p?-1:1)},
+    tags:x=>[x.date===today()?'오늘':nice(x.date),x.slot],body:x=>[x.use&&'재료: '+x.use,x.memo]},
+   {c:'pantry',t:'냉장고',f:[['title','제품','text',1],['place','보관',['냉장','냉동','상온']],['amount','남은 양','text'],['until','언제까지','date'],['memo','메모','area']],
+    cols:['냉동','냉장'],sort:byUntil,tags:x=>[left(x)],body:x=>[x.amount,x.memo]},
+   {c:'pantry',t:'상온 제품',only:x=>x.place==='상온',preset:{place:'상온'},sort:byUntil,tags:x=>[left(x)],body:x=>[x.amount,x.memo]},
+   // 문서 하나가 한 주. title은 그 주 월요일. 지나간 주는 저장만 해두고 보이지 않는다
+   {c:'menus',t:'한 주 추천 메뉴',f:[['title','월요일 날짜','date',1],...WEEK.map(([k,d])=>[k,d+'요일','text']),['memo','장볼 것','area']],
+    only:x=>diff(today(),x.title)>-7,sort:(a,b)=>a.title<b.title?-1:1,name:x=>nice(x.title)+'부터',body:x=>[...WEEK.map(([k,d])=>x[k]&&d+'  '+x[k]),x.memo&&'장볼 것: '+x.memo]}]},
  money:{n:'돈',t:'차곡차곡',q:'먼저 모으고 싶은 돈은 어디에 쓸 돈일까?',kind:'돈',
   art:'<rect x="20" y="28" width="64" height="54" rx="16" fill="#d5eefe"/><path d="M28 54h48v12a12 12 0 0 1-12 12H40a12 12 0 0 1-12-12z" fill="#ffd66b"/><rect x="26" y="18" width="52" height="13" rx="6" fill="#1f6fae"/><circle cx="52" cy="6" r="9" fill="#ffc94d"/>',
   l:[{c:'savings',t:'모으는 돈',f:[['title','무엇을 위해','text',1],['now','지금까지 (만원)','number'],['goal','목표 (만원)','number']],
@@ -370,6 +385,7 @@ LISTS.forEach((l,i)=>{l.id='L'+i;l.f??=LISTS.find(o=>o.c===l.c&&o.f).f;D[l.c]=[]
 const icons={
  home:'M3 10 12 3l9 7v10H15v-7H9v7H3Z',
  house:'M3 21h18M5 21V3h10v18M15 9h5v12M9 7h2M9 11h2M9 15h2',
+ kitchen:'M6 2h12v20H6zM6 10h12M9 5v2M9 13v3',
  money:'M4 6h15a2 2 0 0 1 2 2v12H5a2 2 0 0 1-2-2V6q0-2 3-2l11-2v4M21 11h-6v5h6',
  trip:'M20 3q-1-1-4 2l-4 4-9-2-1 2 8 4-4 5-3-.5L2 19l4 1 1 3 2-1-.5-3 5-4 4 7 2-1-2-9 4-5q2-3-1-4Z',
  study:'M12 6Q8 3 2 5v15q6-2 10 1 4-3 10-1V5Q16 3 12 6v15',
@@ -429,7 +445,8 @@ async function saveEditor(write){
 }
 function drawList(l){
   const xs=D[l.c].filter(l.only||(()=>true)).sort(l.sort||((a,b)=>(b.at||0)-(a.at||0)));
-  $(l.id).innerHTML=xs.map(x=>`<div class="item"><button data-l="${l.id}" data-i="${esc(x.id)}"><strong>${esc(l.name?l.name(x):x.title)}</strong>${(l.tags?.(x)||[]).filter(Boolean).map(t=>`<em>${esc(t)}</em>`).join('')}<small>${esc((l.body?.(x)||[]).filter(Boolean).join('\n'))}</small>${l.bar?.(x)||''}</button>${/^https:\/\//.test(x.link)?`<a href="${esc(x.link)}" target="_blank" rel="noopener">링크 열기</a>`:''}</div>`).join('')||'<p class="empty">아직 비어 있어요. 하나 적어볼까요?</p>';
+  const html=xs=>xs.map(x=>`<div class="item"><button data-l="${l.id}" data-i="${esc(x.id)}"><strong>${esc(l.name?l.name(x):x.title)}</strong>${(l.tags?.(x)||[]).filter(Boolean).map(t=>`<em>${esc(t)}</em>`).join('')}<small>${esc((l.body?.(x)||[]).filter(Boolean).join('\n'))}</small>${l.bar?.(x)||''}</button>${/^https:\/\//.test(x.link)?`<a href="${esc(x.link)}" target="_blank" rel="noopener">링크 열기</a>`:''}</div>`).join('')||'<p class="empty">아직 비어 있어요. 하나 적어볼까요?</p>';
+  $(l.id).innerHTML=l.cols?`<div class="cols">${l.cols.map(c=>`<div><h3>${c}</h3>${html(xs.filter(x=>x.place===c))}</div>`).join('')}</div>`:html(xs);
 }
 function drawPlans(){
   const t=today();
@@ -470,7 +487,7 @@ $('itForm').onsubmit=async ev=>{
 };
 LISTS.forEach(drawList);
 
-drawWho();cal();
+cal();
 const slow=()=>{if(!events.length)$('next').innerHTML='<strong>아직 불러오지 못했어요</strong><p>초대된 구글 계정인지, 인터넷이 연결되어 있는지 확인해 주세요.</p>'};
 let timer;
 function watch(col,put){
@@ -482,6 +499,7 @@ function watch(col,put){
 (async()=>{
   const {connect}=await import('./firebase.js');
   db=await connect($('login'));
+  $('who').textContent=db.me+' 이름으로 남겨요.';
   timer=setTimeout(slow,10000);
   watch('events',(l,cached)=>{events=l.filter(e=>/^\d{4}-\d\d-\d\d$/.test(e.date));if(l.length||!cached)hero();cal()});
   watch('talks',l=>{talks=l;drawTalks()});
@@ -489,7 +507,7 @@ function watch(col,put){
   for(const c of Object.keys(D))watch(c,l=>{D[c]=l.filter(x=>typeof x.title==='string');LISTS.filter(o=>o.c===c).forEach(drawList)});
 })().catch(slow);
 // 자정이 지나거나 다시 열면 D-day를 새로 계산
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&events.length){hero();cal()}});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&events.length){hero();cal();LISTS.forEach(drawList)}});
 }
 </script>
 </body>
