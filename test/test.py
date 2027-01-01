@@ -51,7 +51,7 @@ with P() as p:
     g.screenshot(path=f'{HERE}/h{w}.png',full_page=True)
     # 부엌: 기한이 가까운 재료가 위, 상온은 따로, 지난 식단은 아래
     go('kitchen');add('냉장고',title='두부',until='2027-01-05');add('냉장고',title='우유',until='2026-12-31',amount='반 통');add('냉장고',title='만두',place='냉동');add('냉장고',title='햄',until='2026-12-29');add('상온 제품',title='라면',amount='5개')
-    fr=g.locator('section[aria-label="냉장고"]');assert fr.locator('strong').all_inner_texts()==['햄','우유','두부','만두'];assert all(x in fr.inner_text() for x in('기한 지남','D-1','D-6'));assert g.locator('section[aria-label="상온 제품"] strong').all_inner_texts()==['라면']
+    fr=g.locator('section[aria-label="냉장고"]');assert [[c.locator('h3').inner_text(),*c.locator('strong').all_inner_texts()] for c in fr.locator('.cols>div').all()]==[['냉동','만두'],['냉장','햄','우유','두부']];assert all(x in fr.inner_text() for x in('기한 지남','D-1','D-6'));assert g.locator('section[aria-label="상온 제품"] strong').all_inner_texts()==['라면']
     add('식단',title='지난 국',date='2026-12-29');add('식단',title='두부찌개',use='두부');add('식단',title='토스트',slot='아침');add('식단',title='만둣국',date='2027-01-01',slot='점심')
     assert g.locator('section[aria-label="식단"] strong').all_inner_texts()==['토스트','두부찌개','만둣국','지난 국'] and '오늘' in g.inner_text('section[aria-label="식단"]')
     g.evaluate('scrollTo(0,0)');g.wait_for_timeout(300);g.screenshot(path=f'{HERE}/k{w}.png',full_page=True)

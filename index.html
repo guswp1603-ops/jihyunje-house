@@ -40,6 +40,9 @@ nav svg{width:22px;height:22px}
 .top{grid-column:1/-1;display:flex;align-items:center;gap:16px;justify-content:space-between}
 .top h1{font-size:22px}.top p{color:var(--soft);margin-top:4px}
 .top svg{display:none}
+.cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.cols>div+div{border-left:1px solid var(--line);padding-left:16px}
+.cols h3{font-size:15px;margin-bottom:4px}
 .item{border-bottom:1px solid #1d3c5a1f}
 .item:last-child{border:0}
 .item button{display:block;width:100%;background:none;border-radius:0;padding:11px 0;text-align:left}
@@ -331,7 +334,7 @@ const PAGES={
     sort:(a,b)=>{const t=today(),p=a.date<t,q=b.date<t,o='아침점심저녁간식',k=x=>x.date+o.indexOf(x.slot);return p!==q?p-q:(k(a)<k(b)?-1:1)*(p?-1:1)},
     tags:x=>[x.date===today()?'오늘':nice(x.date),x.slot],body:x=>[x.use&&'재료: '+x.use,x.memo]},
    {c:'pantry',t:'냉장고',f:[['title','제품','text',1],['place','보관',['냉장','냉동','상온']],['amount','남은 양','text'],['until','언제까지','date'],['memo','메모','area']],
-    only:x=>x.place!=='상온',sort:byUntil,tags:x=>[x.place,left(x)],body:x=>[x.amount,x.memo]},
+    cols:['냉동','냉장'],sort:byUntil,tags:x=>[left(x)],body:x=>[x.amount,x.memo]},
    {c:'pantry',t:'상온 제품',only:x=>x.place==='상온',preset:{place:'상온'},sort:byUntil,tags:x=>[left(x)],body:x=>[x.amount,x.memo]}]},
  money:{n:'돈',t:'차곡차곡',q:'먼저 모으고 싶은 돈은 어디에 쓸 돈일까?',kind:'돈',
   art:'<rect x="20" y="28" width="64" height="54" rx="16" fill="#d5eefe"/><path d="M28 54h48v12a12 12 0 0 1-12 12H40a12 12 0 0 1-12-12z" fill="#ffd66b"/><rect x="26" y="18" width="52" height="13" rx="6" fill="#1f6fae"/><circle cx="52" cy="6" r="9" fill="#ffc94d"/>',
@@ -379,7 +382,8 @@ function route(){
 addEventListener('hashchange',route);route();
 function drawList(l){
   const xs=D[l.c].filter(l.only||(()=>true)).sort(l.sort||((a,b)=>(b.at||0)-(a.at||0)));
-  $(l.id).innerHTML=xs.map(x=>`<div class="item"><button data-l="${l.id}" data-i="${esc(x.id)}"><strong>${esc(l.name?l.name(x):x.title)}</strong>${(l.tags?.(x)||[]).filter(Boolean).map(t=>`<em>${esc(t)}</em>`).join('')}<small>${esc((l.body?.(x)||[]).filter(Boolean).join('\n'))}</small>${l.bar?.(x)||''}</button>${/^https:\/\//.test(x.link)?`<a href="${esc(x.link)}" target="_blank" rel="noopener">링크 열기</a>`:''}</div>`).join('')||'<p class="empty">아직 비어 있어요. 하나 적어볼까요?</p>';
+  const html=xs=>xs.map(x=>`<div class="item"><button data-l="${l.id}" data-i="${esc(x.id)}"><strong>${esc(l.name?l.name(x):x.title)}</strong>${(l.tags?.(x)||[]).filter(Boolean).map(t=>`<em>${esc(t)}</em>`).join('')}<small>${esc((l.body?.(x)||[]).filter(Boolean).join('\n'))}</small>${l.bar?.(x)||''}</button>${/^https:\/\//.test(x.link)?`<a href="${esc(x.link)}" target="_blank" rel="noopener">링크 열기</a>`:''}</div>`).join('')||'<p class="empty">아직 비어 있어요. 하나 적어볼까요?</p>';
+  $(l.id).innerHTML=l.cols?`<div class="cols">${l.cols.map(c=>`<div><h3>${c}</h3>${html(xs.filter(x=>x.place===c))}</div>`).join('')}</div>`:html(xs);
 }
 function drawPlans(){
   const t=today();
