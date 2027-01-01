@@ -81,10 +81,23 @@ with P() as p:
     assert '지난주 메뉴' in g.inner_text('section[aria-label="한 주 추천 메뉴"]')
     assert g.input_value('[name=wed]')=='점심 기존 식단'
     assert g.locator('#days textarea').count()==7
+    assert g.locator('#days textarea').first.get_attribute('name')=='wed'
+    assert not g.locator('#days textarea[placeholder]').count()
+    assert g.locator('.fold[aria-expanded=false]').count()==3
+    assert len({el.bounding_box()['y'] for el in g.locator('.fold').all()})==1
+    assert g.locator('.half').first.bounding_box()['y']==g.locator('.half').last.bounding_box()['y']
+    g.fill('#basket','테스트 목록')
     g.fill('[name=mon]','첫 줄\n둘째 줄')
     g.fill('[name=sun]','<b>메뉴')
     g.click('#saveWeek');g.click('#later');assert not g.input_value('[name=mon]')
     g.click('#earlier');assert g.input_value('[name=mon]')=='첫 줄\n둘째 줄' and g.input_value('[name=sun]')=='<b>메뉴'
+    assert g.input_value('#basket')=='테스트 목록'
+    assert g.input_value('[name=wed]')=='점심 기존 식단'
+    g.fill('#basket','수정');g.click('#saveBasket');g.click('#later')
+    assert g.input_value('#basket')=='' and g.input_value('[name=mon]')==''
+    g.click('#thisWeek');assert g.input_value('#basket')=='수정'
+    g.evaluate('document.getElementById("toast").hidden=true;scrollTo(0,0)');g.screenshot(path=f'{HERE}/closed{w}.png',full_page=True)
+    for fold in g.locator('.fold').all():fold.click()
     fr=g.locator('.stock').first
     def names():return fr.locator('li span').all_inner_texts()
     def check(i):fr.locator('li input').nth(i).check()
@@ -95,7 +108,7 @@ with P() as p:
       zone.locator('button[type=submit]').click()
     assert names()==['다','나','가','기존 재료']
     check(0);check(1)
-    fr.scroll_into_view_if_needed()
+    fr.locator('ul').evaluate("el=>el.scrollIntoView({block:'center'})")
     a=fr.locator('.grip').first.bounding_box();dest=fr.locator('li').last.bounding_box()
     g.mouse.move(a['x']+10,a['y']+15);g.mouse.down()
     g.mouse.move(a['x']+10,dest['y']+dest['height']-3,steps=10);g.mouse.up()
@@ -109,6 +122,10 @@ with P() as p:
     assert names()==['기존 재료','나']
     g.click('#toast button');assert len(names())==4
     check(2);fr.locator('[data-action=urgent]').click()
+    fr.locator('.urgent .rename').click();fr.locator('.editName').fill('새 이름')
+    fr.locator('[data-action=rename]').click()
+    fr.locator('.fold').click();assert not fr.locator('ul').is_visible()
+    fr.locator('.fold').click();assert fr.locator('.urgent span').inner_text()=='새 이름'
     add('한 주 추천 메뉴',title='2027-01-04',mon='두부부침',sun='미역국',memo='대파')
     assert '미역국' in g.inner_text('section[aria-label="한 주 추천 메뉴"]')
     assert g.evaluate('document.documentElement.scrollWidth')<=w
