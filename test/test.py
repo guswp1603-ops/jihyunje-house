@@ -12,7 +12,7 @@ mock='''
 const S={events:{a:{title:'테스트 기념일',date:'2027-04-20',kind:'기념일',who:'함께',repeat:'y'},b:{title:'월말 결산',date:'2027-01-31',kind:'돈',who:'함께',repeat:'m'},c:{title:'테스트 생일',date:'2027-04-07',kind:'기념일',who:'현제',repeat:'y'}},talks:{q:{text:'테스트 이야기',done:false,at:1}},notes:{},wants:{w:{title:'테스트 조건',who:'함께',must:'꼭 필요',at:1}},homes:{},savings:{h:{title:'내 집 마련',at:1}},assets:{},trips:{s:{title:'테스트 여행',type:'여행',state:'해봤어',at:1}},study:{},goals:{},reviews:{}};const L={};let n=0;
 const fire=c=>L[c]?.({docs:Object.entries(S[c]).map(([id,d])=>({id,data:()=>d})),metadata:{fromCache:false}});
 const doc=p=>{const [c,i]=p.split('/');return{set:async d=>{S[c][i]=d;fire(c)},update:async d=>{S[c][i]={...S[c][i],...d};fire(c)},delete:async()=>{delete S[c][i];fire(c)}}};
-export const connect=async()=>({doc,collection:c=>({doc:()=>doc(c+'/n'+n++),add:async d=>doc(c+'/n'+n++).set(d),onSnapshot:f=>{L[c]=f;setTimeout(()=>fire(c),50)}})});'''
+export const connect=async()=>({me:'현제',doc,collection:c=>({doc:()=>doc(c+'/n'+n++),add:async d=>doc(c+'/n'+n++).set(d),onSnapshot:f=>{L[c]=f;setTimeout(()=>fire(c),50)}})});'''
 with P() as p:
   b=p.chromium.launch(executable_path=os.environ.get('CHROME'))
   for w,h in((1180,900),(390,844)):
@@ -28,7 +28,7 @@ with P() as p:
     g.click('#evForm button.go');g.wait_for_timeout(100);assert g.locator('[data-d="2027-04-12"] em').count()==1
     g.click('.ev');g.click('#del');g.wait_for_timeout(100);assert g.locator('[data-d="2027-04-12"] em').count()==0
     g.click('#toast button');g.wait_for_timeout(100);assert g.locator('[data-d="2027-04-12"] em').count()==1
-    g.click('[data-w="현제"]');g.fill('#memo','오늘도 고마워');g.click('#send');g.wait_for_timeout(100);g.click('[data-h]');assert '♥' in g.inner_text('#notes')
+    assert g.inner_text('#who')=='현제 이름으로 남겨요.' and g.locator('#who button').count()==0;g.fill('#memo','오늘도 고마워');g.click('#send');g.wait_for_timeout(100);g.click('[data-h]');assert '♥' in g.inner_text('#notes') and '현제,' in g.inner_text('#notes')
     g.check('#talks input');g.fill('#talk','봄 여행');g.click('#talkForm button');g.wait_for_timeout(100);assert g.locator('#talks li').count()==2
     g.evaluate('document.activeElement.blur();scrollTo(0,0);document.getElementById("toast").hidden=true');g.wait_for_timeout(500);g.screenshot(path=f'{HERE}/s{w}.png',full_page=True)
     def go(k): g.click(f'#nav a[href="#{k}"]');g.wait_for_timeout(80)

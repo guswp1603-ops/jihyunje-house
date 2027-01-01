@@ -134,8 +134,7 @@ aside{display:grid;gap:18px;align-content:start}
 #talks label{flex:1;display:flex;gap:12px;align-items:center;padding:10px 0;min-height:44px}
 #talks input{width:22px;height:22px;min-height:0;flex:none;accent-color:var(--blue)}
 #talks .done{color:var(--soft);text-decoration:line-through}
-#who{display:flex;gap:6px;margin:12px 0 8px}
-#who button[aria-pressed=true]{background:var(--blue);color:#fff}
+#who{color:var(--soft);margin:4px 0 12px}
 #memo{min-height:84px;resize:vertical}
 #send{margin-top:8px;width:100%}
 #notes{display:grid;gap:12px;margin-top:18px}
@@ -154,7 +153,7 @@ aside{display:grid;gap:18px;align-content:start}
 </section>
 <section class="card rose" aria-label="서로에게 메모">
 <h2>서로에게 메모</h2>
-<div id="who" role="group" aria-label="쓰는 사람"></div>
+<p id="who"></p>
 <form id="memoForm"><textarea id="memo" maxlength="1000" aria-label="메모 내용" placeholder="고마웠던 일, 부탁, 응원 한마디"></textarea><button class="go" id="send">메모 남기기</button></form>
 <div id="notes"></div>
 </section>
@@ -223,9 +222,8 @@ function next(e,t){
   return c.find(x=>x>=t);
 }
 
-let db=null,events=[],talks=[],notes=[],sel=today(),editing=null,me='지현',undo=null,tid;
+let db=null,events=[],talks=[],notes=[],sel=today(),editing=null,undo=null,tid;
 let [vy,vm]=parts(sel);
-try{const v=localStorage.getItem('me');if(v==='지현'||v==='현제')me=v}catch{}
 
 function toast(msg,back){
   $('toast').hidden=false;$('toast').firstChild.textContent=msg;
@@ -275,7 +273,6 @@ function drawNotes(){
   const l=[...notes].sort((a,b)=>(b.at||0)-(a.at||0));
   $('notes').innerHTML=l.map(x=>{const d=new Date(Number(x.at)||0);return `<div class="note ${x.from==='현제'?'b':''}"><p>${esc(x.text)}</p><div><span>${esc(x.from)}, ${d.getMonth()+1}월 ${d.getDate()}일</span><button class="x heart" data-h="${esc(x.id)}" aria-pressed="${!!x.heart}" aria-label="하트">${x.heart?'♥':'♡'}</button><button class="x" data-nd="${esc(x.id)}" aria-label="지우기">×</button></div></div>`}).join('')||'<p class="empty">첫 메모를 남겨보세요.</p>';
 }
-function drawWho(){$('who').innerHTML=['지현','현제'].map(n=>`<button type="button" data-w="${n}" aria-pressed="${n===me}">${n}</button>`).join('')}
 
 function open(e,kind){
   editing=e||null;
@@ -303,8 +300,7 @@ $('del').onclick=()=>{$('dlg').close();remove('events',editing,'일정을 지웠
 $('talkForm').onsubmit=async ev=>{ev.preventDefault();const text=$('talk').value.trim();if(text&&await save(()=>db.collection('talks').add({text,done:false,at:Date.now()})))$('talk').value=''};
 $('talks').onchange=async ev=>{const id=ev.target.dataset.t;if(id&&!await save(()=>db.doc('talks/'+id).update({done:ev.target.checked})))drawTalks()};
 $('talks').onclick=ev=>{const id=ev.target.dataset.td;if(id)remove('talks',talks.find(x=>x.id===id),'이야기를 지웠어요.')};
-$('who').onclick=ev=>{const w=ev.target.dataset.w;if(w){me=w;try{localStorage.setItem('me',w)}catch{}drawWho()}};
-$('memoForm').onsubmit=async ev=>{ev.preventDefault();const text=$('memo').value.trim();if(text&&await save(()=>db.collection('notes').add({text,from:me,heart:false,at:Date.now()})))$('memo').value=''};
+$('memoForm').onsubmit=async ev=>{ev.preventDefault();const text=$('memo').value.trim();if(text&&await save(()=>db.collection('notes').add({text,from:db.me,heart:false,at:Date.now()})))$('memo').value=''};
 $('notes').onclick=ev=>{
   const {h,nd}=ev.target.dataset;
   if(h){const x=notes.find(n=>n.id===h);save(()=>db.doc('notes/'+h).update({heart:!x.heart}))}
@@ -410,7 +406,7 @@ $('itForm').onsubmit=async ev=>{
 };
 LISTS.forEach(drawList);
 
-drawWho();cal();
+cal();
 const slow=()=>{if(!events.length)$('next').innerHTML='<strong>아직 불러오지 못했어요</strong><p>초대된 구글 계정인지, 인터넷이 연결되어 있는지 확인해 주세요.</p>'};
 let timer;
 function watch(col,put){
@@ -422,6 +418,7 @@ function watch(col,put){
 (async()=>{
   const {connect}=await import('./firebase.js');
   db=await connect($('login'));
+  $('who').textContent=db.me+' 이름으로 남겨요.';
   timer=setTimeout(slow,10000);
   watch('events',(l,cached)=>{events=l.filter(e=>/^\d{4}-\d\d-\d\d$/.test(e.date));if(l.length||!cached)hero();cal()});
   watch('talks',l=>{talks=l;drawTalks()});

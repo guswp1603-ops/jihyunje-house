@@ -20,6 +20,8 @@ export function connect(box) {
   return new Promise(done => onAuthStateChanged(auth, user => {
     box.hidden = !!user;
     if (user) done({
+      // shortcut: 구글 이름에 '현제'가 있으면 현제, 아니면 지현. 현제의 구글 이름이 바뀌면 여기도 고친다
+      me: user.displayName?.includes('현제') ? '현제' : '지현',
       doc: path => ref(doc(fs, path)),
       collection: name => {
         const c = collection(fs, name);
