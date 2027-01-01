@@ -516,12 +516,12 @@ $('kitchen').innerHTML=`
   <form class="card week" id="weekForm">
     <div class="bar"><h1>주간 식단표</h1>
       <div class="period">
-        <button type="button" class="symbol" id="earlier" aria-label="이전 주">‹</button>
+        <button type="button" class="symbol" id="earlier" aria-label="하루 전으로 이동">‹</button>
         <span id="range" aria-live="polite"></span>
-        <button type="button" class="symbol" id="later" aria-label="다음 주">›</button>
-        <button type="button" id="thisWeek">오늘</button>
+        <button type="button" class="symbol" id="later" aria-label="하루 뒤로 이동">›</button>
       </div>
-      <button class="go" id="saveWeek" disabled>저장</button>
+      <button class="symbol" id="saveWeek" aria-label="식단과 장바구니 저장" disabled>✓</button>
+      <button class="symbol" type="button" id="clearDay" aria-label="선택한 날짜 식단 비우기" disabled>−</button>
     </div>
     <table aria-label="주간 식단표"><tbody id="days"></tbody></table>
   </form>
@@ -561,10 +561,22 @@ function shiftDate(date,n){
   d.setDate(d.getDate()+n);
   return iso(d.getFullYear(),d.getMonth(),d.getDate());
 }
-// 화면은 오늘부터 7일, 저장은 기존 월요일 기준 문서와 요일 필드를 유지한다.
+// 화면은 선택한 시작일부터 7일, 저장은 기존 월요일 기준 문서와 요일 필드를 유지한다.
 const weekday=date=>(new Date(...parts(date)).getDay()+6)%7;
 const monday=date=>shiftDate(date,-weekday(date));
-let week=today(),picked=today(),mealsReady=false,savingWeek=false;
+const rangeKey='jihyunje-house.kitchen.start';
+function lastRange(){
+  try{
+    const date=localStorage.getItem(rangeKey);
+    if(/^\d{4}-\d{2}-\d{2}$/.test(date)&&shiftDate(date,0)===date)return date;
+  }catch{} // 기기에서 사이트 저장을 차단한 경우
+  return today();
+}
+let week=lastRange(),picked=week,mealsReady=false,savingWeek=false;
+function moveRange(step){
+  showWeek(shiftDate(week,step));
+  try{localStorage.setItem(rangeKey,week)}catch{}
+}
 const drafts=new Map();
 const weekDoc=start=>D.meals.find(x=>x.id==='week-'+start);
 function readWeek(){
@@ -579,7 +591,7 @@ function readWeek(){
     sizeMemo(el);
   }
   showShopping();
-  $('saveBasket').disabled=$('saveWeek').disabled=!mealsReady||savingWeek;
+  $('clearDay').disabled=$('saveBasket').disabled=$('saveWeek').disabled=!mealsReady||savingWeek;
 }
 function sizeMemo(el){
   el.style.height='auto';
@@ -603,6 +615,7 @@ function pickDay(date){
   picked=date;
   document.querySelectorAll('#days tr').forEach(row=>row.classList.toggle('picked',row.dataset.day===date));
   const label=Number(date.slice(-2))+'일('+WEEK[weekday(date)][1]+')';
+  $('clearDay').setAttribute('aria-label',label+' 식단 비우기');
   $('putMenu').textContent='↑ '+label+'로 옮기기';
   $('putMenu').setAttribute('aria-label','선택한 추천 메뉴를 '+label+' 식단으로 옮기기');
 }
@@ -610,9 +623,27 @@ for(const type of ['click','focusin'])$('days').addEventListener(type,ev=>{
   const row=ev.target.closest('tr');
   if(row)pickDay(row.dataset.day);
 });
-$('earlier').onclick=()=>showWeek(shiftDate(week,-7));
-$('later').onclick=()=>showWeek(shiftDate(week,7));
-$('thisWeek').onclick=()=>showWeek(today());
+$('earlier').onclick=()=>moveRange(-1);
+$('later').onclick=()=>moveRange(1);
+$('clearDay').onclick=async()=>{
+  const date=picked,start=monday(date),key=WEEK[weekday(date)][0];
+  const previous=weekDoc(start)?.[key];
+  const box=$('days').querySelector('.picked textarea');
+  if(!box.value&&!previous&&!drafts.get(start)?.has(key)){
+    toast('선택한 날짜에 식단이 없어요.');return;
+  }
+  const ok=await kitchenWrite(async(tx,ref)=>{
+    const target=ref('meals/week-'+start);
+    const data=(await tx.get(target)).data();
+    if(data?.[key]!==previous)throw Error('changed meal');
+    tx.set(target,{title:start,at:Date.now(),[key]:''},{merge:true});
+  });
+  if(!ok)return;
+  drafts.get(start)?.delete(key);
+  if(!drafts.get(start)?.size)drafts.delete(start);
+  readWeek();
+  toast(nice(date)+' 식단을 비웠어요.');
+};
 $('basket').oninput=$('days').oninput=({target})=>{
   const start=monday(target.dataset.date);
   if(!drafts.has(start))drafts.set(start,new Map());
@@ -630,7 +661,7 @@ $('weekForm').onsubmit=async ev=>{
     changes.get(start)[el.name]=el.value;
   }
   if(!changes.size){toast('변경된 내용이 없어요.');return}
-  savingWeek=$('saveBasket').disabled=$('saveWeek').disabled=true;
+  savingWeek=$('clearDay').disabled=$('saveBasket').disabled=$('saveWeek').disabled=true;
   const ok=await save(()=>Promise.all([...changes].map(async ([start,edits])=>{
     const ref=db.doc('meals/week-'+start);
     const body={...edits,at:Date.now()};
@@ -641,7 +672,7 @@ $('weekForm').onsubmit=async ev=>{
     if(!pending.size)drafts.delete(start);
   })));
   if(ok)toast('식단과 장바구니를 저장했어요.');
-  savingWeek=$('saveBasket').disabled=$('saveWeek').disabled=false;
+  savingWeek=$('clearDay').disabled=$('saveBasket').disabled=$('saveWeek').disabled=false;
   readWeek();
 };
 // 추천 메뉴 문서는 두 가지다. 한 주 묶음(title이 월요일 날짜, 요일 필드마다 메뉴)과 낱개(title이 메뉴).
@@ -694,7 +725,7 @@ function ingredientNames(text){
 async function kitchenWrite(work){
   if(!db||!mealsReady||savingWeek)return false;
   savingWeek=true;
-  const controls=[...document.querySelectorAll('#days textarea,#putMenu,#cutMenu,#cutBasket,#earlier,#later,#thisWeek')];
+  const controls=[...document.querySelectorAll('#days textarea,#putMenu,#cutMenu,#cutBasket,#earlier,#later,#clearDay')];
   controls.forEach(el=>el.disabled=true);
   $('saveWeek').disabled=$('saveBasket').disabled=true;
   const ok=await save(async()=>{
@@ -973,7 +1004,7 @@ function route(){
       section.querySelector('.fold').setAttribute('aria-expanded','false');
       section.querySelector('.panel').hidden=true;
     }
-    showWeek(last?week:today());
+    showWeek(week);
   }
   scrollTo(0,last?.y||0);
   last?.trigger?.focus({preventScroll:true});

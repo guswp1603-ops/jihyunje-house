@@ -105,13 +105,19 @@ with P() as p:
     g.fill('#basket','테스트 목록')
     g.fill('[name=mon]','첫 줄\n둘째 줄')
     g.fill('[name=sun]','<b>메뉴')
-    g.click('#saveWeek');g.click('#later');assert not g.input_value('[name=mon]')
+    assert not g.locator('#thisWeek').count() and g.inner_text('#saveWeek')=='✓'
+    def first_day():return g.locator('#days tr').first.get_attribute('data-day')
+    def shift(n):
+      for _ in range(abs(n)):g.click('#later' if n>0 else '#earlier')
+    g.click('#saveWeek');shift(1);assert first_day()=='2026-12-31'
+    assert g.input_value('[name=mon]')=='첫 줄\n둘째 줄'
+    go('home');go('kitchen');assert first_day()=='2026-12-31'
     g.click('#earlier');assert g.input_value('[name=mon]')=='첫 줄\n둘째 줄' and g.input_value('[name=sun]')=='<b>메뉴'
     assert g.input_value('#basket')=='테스트 목록'
     assert g.input_value('[name=wed]')=='점심 기존 식단'
-    g.fill('#basket','수정');g.click('#saveBasket');g.click('#later')
+    g.fill('#basket','수정');g.click('#saveBasket');shift(7)
     assert g.input_value('#basket')=='' and g.input_value('[name=mon]')==''
-    g.click('#thisWeek');assert g.input_value('#basket')=='수정'
+    shift(-7);assert g.input_value('#basket')=='수정'
     g.evaluate('document.getElementById("toast").hidden=true;scrollTo(0,0)');g.screenshot(path=f'{HERE}/closed{w}.png',full_page=True)
     for fold in g.locator('.fold').all():fold.click()
     fr=g.locator('.stock').first
@@ -161,8 +167,8 @@ with P() as p:
     assert g.input_value('#basket')=='직접 작성'
     def items():return g.locator('#shopping span').all_inner_texts()
     assert items()==['두부','계란','대파(반 개)'],items()
-    g.click('#saveBasket');g.click('#later');assert not items()
-    g.click('#earlier');assert len(items())==3 and '테스트국' in g.input_value('[name=fri]')
+    g.click('#saveBasket');shift(3);assert not items()
+    shift(-3);assert len(items())==3 and '테스트국' in g.input_value('[name=fri]')
     g.locator('#shopping input').first.check();g.locator('#shopping input').last.check()
     g.click('#cutBasket');g.wait_for_selector('#cutBasket:enabled')
     assert items()==['계란'] and g.input_value('#basket')=='직접 작성'
@@ -174,6 +180,13 @@ with P() as p:
     assert g.locator('#menuList input').count()==1
     assert g.evaluate('document.documentElement.scrollWidth')<=w
     g.evaluate('scrollTo(0,0)');g.wait_for_timeout(300);g.screenshot(path=f'{HERE}/k{w}.png',full_page=True)
+    g.click('[name=fri]');g.click('#clearDay');g.wait_for_selector('#clearDay:enabled')
+    shift(-1);assert first_day()=='2026-12-29'
+    assert not g.input_value('[name=fri]') and g.input_value('[name=sun]')=='<b>메뉴'
+    assert items()==['계란'] and g.input_value('#basket')=='직접 작성'
+    g.clock.set_fixed_time("2027-01-02T10:00:00+09:00")
+    g.reload(wait_until="domcontentloaded");g.wait_for_selector("#days tr")
+    assert first_day()=="2026-12-29"
     # 구글 로그인 창은 window.open으로 열린다
     assert '[native code]' in g.evaluate('String(window.open)')
     assert not er,er
