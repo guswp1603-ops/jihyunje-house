@@ -64,7 +64,7 @@ nav svg{width:22px;height:22px}
 #kitchen li[data-drop=after]{box-shadow:inset 0 -2px var(--blue)}
 #kitchen .grip{touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab;background:none;padding:0;width:38px;color:#808593;font-size:21px}
 #kitchen .stock li{display:flex;align-items:center;min-height:44px;gap:10px;border-bottom:1px solid var(--line);padding:3px 0}
-#kitchen .stock input[type=checkbox],#menuList input[type=radio]{width:19px;height:19px;min-height:0;flex:none;accent-color:var(--blue)}
+#kitchen .stock input[type=checkbox],#menuList input[type=checkbox],#shopping input[type=checkbox]{width:19px;height:19px;min-height:0;flex:none;accent-color:var(--blue)}
 #kitchen .urgent{color:#c92739;font-weight:650}
 #kitchen .urgent .rename::after{content:' !';margin-left:4px}
 #kitchen .stock input[type=text],#kitchen .half input[type=text]{border:0;background:#f4f5f8}
@@ -74,17 +74,12 @@ nav svg{width:22px;height:22px}
 #days tr.picked{box-shadow:inset 0 0 0 2px var(--blue)}
 #kitchen .tools{display:flex;justify-content:flex-end;margin-bottom:8px}
 #kitchen #putMenu{font-size:15px;font-weight:650;margin-right:auto;white-space:nowrap;padding:0 14px;background:#edf5ff}
-#kitchen .menuBox{max-height:420px;overflow:auto;margin-top:10px}
-#menuTable{width:100%;border-collapse:collapse;table-layout:fixed;font-size:14px;line-height:1.5}
-#menuTable th,#menuTable td{border-bottom:1px solid var(--line);padding:9px 6px;text-align:left;overflow-wrap:anywhere}
-#menuTable th{color:var(--soft);font-weight:600;padding-block:6px}
-#menuTable th:first-child{width:32px}
-#menuTable th:nth-child(2){width:64px}
-#menuTable .rename{font-weight:600;padding:0;width:100%}
-#menuTable input[type=radio]{display:block}
-#menuTable input[type=text]{padding:6px;min-height:38px}
-#kitchen .newMenu{display:grid;grid-template-columns:72px minmax(0,1fr) minmax(0,1fr);gap:6px}
-#kitchen .newMenu input{padding-inline:10px}
+#menuList,#shopping{margin:10px 0 0;padding:0;list-style:none}
+#shopping:empty{margin:0}
+#menuList label,#shopping label{display:flex;align-items:center;gap:10px;min-height:51px;padding:4px 0;border-bottom:1px solid var(--line);cursor:pointer}
+#menuList small{display:block;color:var(--soft);font-size:13px;line-height:1.4}
+#menuList label:has(input:checked){background:#edf5ff}
+#kitchen #cutBasket{margin-left:4px}
 #kitchen .half h2{font-size:17px}
 #kitchen #basket{min-height:132px;background:#f6f7fa;padding:12px;border-radius:14px}
 #kitchen .stock{grid-column:span 2;align-self:start}
@@ -533,21 +528,18 @@ $('kitchen').innerHTML=`
   <section class="card half">
     <div class="bar"><h2><label for="basket">장바구니</label></h2>
       <button type="submit" form="weekForm" class="symbol" id="saveBasket" aria-label="장바구니와 식단 저장" disabled>✓</button>
+      <button class="symbol" type="button" id="cutBasket" aria-label="선택한 장바구니 재료 삭제">−</button>
     </div>
     <textarea id="basket" name="basket" form="weekForm" rows="5" maxlength="4000" placeholder="살 것 적기" disabled></textarea>
+    <ul id="shopping" aria-label="추천 메뉴 재료"></ul>
   </section>
   <section class="card half" aria-label="한 주 추천 메뉴">
     <div class="bar"><h2>한 주 추천 메뉴</h2></div>
-    <form id="menuForm">
       <div class="tools">
         <button class="symbol" type="button" id="putMenu">↑</button>
-        <button class="symbol" type="submit" aria-label="추천 메뉴 추가">+</button>
         <button class="symbol" type="button" id="cutMenu" aria-label="선택한 추천 메뉴 삭제">−</button>
-        <button class="symbol" type="button" id="saveMenu" aria-label="추천 메뉴 수정 저장">✓</button>
       </div>
-      <div class="newMenu">${['종류','메뉴','재료'].map((t,i)=>`<input type="text" aria-label="새 추천 메뉴 ${t}" placeholder="${['한식','메뉴','재료'][i]}" maxlength="100" autocomplete="off">`).join('')}</div>
-    </form>
-    <div class="menuBox"><table id="menuTable" aria-label="추천 메뉴"><thead><tr><th></th><th scope="col">종류</th><th scope="col">메뉴</th><th scope="col">재료</th></tr></thead><tbody id="menuList"></tbody></table></div>
+    <ul id="menuList" aria-label="추천 메뉴"></ul>
   </section>
   ${places.map((place,i)=>`<section class="card stock" aria-label="${place}">
     <button class="fold" aria-expanded="false" aria-controls="stock${i}">${place}</button>
@@ -583,9 +575,10 @@ function readWeek(){
       el.value=saved??(key==='basket'?'':D.meals.filter(x=>x.date===el.dataset.date)
         .map(x=>[x.slot,x.title].filter(Boolean).join(' ')).join('\n'));
     }else el.value=drafts.get(start).get(key);
-    el.disabled=!mealsReady;
+    el.disabled=!mealsReady||(savingWeek&&el.id!=='basket');
     sizeMemo(el);
   }
+  showShopping();
   $('saveBasket').disabled=$('saveWeek').disabled=!mealsReady||savingWeek;
 }
 function sizeMemo(el){
@@ -610,8 +603,8 @@ function pickDay(date){
   picked=date;
   document.querySelectorAll('#days tr').forEach(row=>row.classList.toggle('picked',row.dataset.day===date));
   const label=Number(date.slice(-2))+'일('+WEEK[weekday(date)][1]+')';
-  $('putMenu').textContent='↑ '+label;
-  $('putMenu').setAttribute('aria-label','선택한 추천 메뉴를 '+label+' 식단에 넣기');
+  $('putMenu').textContent='↑ '+label+'로 옮기기';
+  $('putMenu').setAttribute('aria-label','선택한 추천 메뉴를 '+label+' 식단으로 옮기기');
 }
 for(const type of ['click','focusin'])$('days').addEventListener(type,ev=>{
   const row=ev.target.closest('tr');
@@ -649,79 +642,138 @@ $('weekForm').onsubmit=async ev=>{
   })));
   if(ok)toast('식단과 장바구니를 저장했어요.');
   savingWeek=$('saveBasket').disabled=$('saveWeek').disabled=false;
+  readWeek();
 };
 // 추천 메뉴 문서는 두 가지다. 한 주 묶음(title이 월요일 날짜, 요일 필드마다 메뉴)과 낱개(title이 메뉴).
-let menus=[],menuEdit=null;
+let menus=[];
 const isWeek=x=>/^\d{4}-\d\d-\d\d$/.test(x.title);
 const menuRows=()=>[...menus].sort((a,b)=>isWeek(a)-isWeek(b)||(isWeek(a)?b.title.localeCompare(a.title):(b.at||0)-(a.at||0)))
   .flatMap(x=>(isWeek(x)?WEEK.map(([k])=>k):['title']).filter(k=>x[k]).map(k=>({x,k,key:x.id+'/'+k,text:x[k]})));
-// 저장은 '[한식] 메뉴 (재료)' 한 줄, 화면은 세 칸
+// 저장은 '[한식] 메뉴 (재료)' 한 줄, 화면은 체크리스트
 const splitMenu=text=>text.match(/^(?:\[([^\]]*)\]\s*)?(.*?)(?:\s+\((.*)\))?$/s).slice(1).map(v=>v||'');
-const joinMenu=values=>{
-  const [kind,name,use]=values.map(v=>v.trim());
-  return name&&(kind&&`[${kind.replace(/[[\]]/g,'')}] `)+name+(use&&` (${use})`);
-};
-const chosenMenu=()=>menuRows().find(m=>m.key===$('menuList').querySelector(':checked')?.value);
-function showMenus(){
-  const chosen=$('menuList').querySelector(':checked')?.value;
-  $('menuList').innerHTML=menuRows().map(m=>{
-    const editing=m.key===menuEdit?.key;
-    return `<tr><td><input type="radio" name="menu" aria-label="${esc(m.text)} 선택" value="${esc(m.key)}" ${m.key===chosen?'checked':''}></td>`
-      +(editing?menuEdit.values:splitMenu(m.text)).map((v,i)=>`<td data-part="${i}">${editing
-        ?`<input class="editName" type="text" maxlength="100" aria-label="${['종류','메뉴','재료'][i]} 수정" value="${esc(v)}">`
-        :i===1?`<button type="button" class="rename">${esc(v)}</button>`:esc(v)}</td>`).join('')+'</tr>';
-  }).join('')||'<tr><td colspan="4">아직 비어 있어요.</td></tr>';
+const checkedKeys=list=>new Set([...list.querySelectorAll('input:checked')].map(el=>el.value));
+function chosenMenus(){
+  const keys=checkedKeys($('menuList'));
+  return menuRows().filter(m=>keys.has(m.key));
 }
-$('menuList').onclick=ev=>{
-  const cell=ev.target.closest('[data-part]');
-  if(!cell||cell.querySelector('input'))return;
-  const key=cell.closest('tr').querySelector('input').value,part=cell.dataset.part;
-  menuEdit={key,values:splitMenu(menuRows().find(m=>m.key===key).text)};
-  showMenus();
-  $('menuList').querySelector(`[data-part="${part}"] .editName`).focus();
-};
-$('menuList').oninput=ev=>{if(ev.target.matches('.editName'))menuEdit.values[ev.target.closest('td').dataset.part]=ev.target.value};
-$('menuList').onkeydown=ev=>{
-  if(!ev.target.matches('.editName')||ev.isComposing)return;
-  if(ev.key==='Enter')$('saveMenu').click();
-  if(ev.key==='Escape'){menuEdit=null;showMenus()}
-};
-$('saveMenu').onclick=async()=>{
-  if(!menuEdit){toast('수정할 메뉴를 눌러 주세요.');return}
-  const edit=menuEdit,text=joinMenu(edit.values),[id,k]=edit.key.split('/');
-  if(!text){toast('메뉴 이름을 입력해 주세요.');return}
-  if(!await save(()=>db.doc('menus/'+id).update({[k]:text})))return;
-  if(menuEdit===edit)menuEdit=null;
-  showMenus();
-  toast('추천 메뉴를 고쳤어요.');
-};
+function showMenus(){
+  const chosen=checkedKeys($('menuList'));
+  $('menuList').innerHTML=menuRows().map(m=>{
+    const [kind,name,use]=splitMenu(m.text);
+    const detail=[kind,use].filter(Boolean).join(' · ');
+    return `<li><label><input type="checkbox" value="${esc(m.key)}" ${chosen.has(m.key)?'checked':''}>
+      <span>${esc(name)}${detail?`<small>${esc(detail)}</small>`:''}</span></label></li>`;
+  }).join('')||'<li class="empty">아직 추천 메뉴가 없어요.</li>';
+}
+// 자동 재료는 식단 날짜와 같은 주 문서에 두고 화면에 보이는 7일치만 모은다.
+const shoppingKey=date=>'shopping_'+WEEK[weekday(date)][0];
+function shoppingDays(){
+  return [...$('days').querySelectorAll('textarea')].map(el=>el.dataset.date);
+}
+function showShopping(){
+  const checked=checkedKeys($('shopping'));
+  const items=new Set(shoppingDays().flatMap(date=>weekDoc(monday(date))?.[shoppingKey(date)]||[]));
+  $('shopping').innerHTML=[...items].map(name=>`<li><label><input type="checkbox" value="${esc(name)}" ${checked.has(name)?'checked':''}><span>${esc(name)}</span></label></li>`).join('');
+}
+function ingredientNames(text){
+  // 괄호 안의 수량 설명은 한 재료에 붙여 둔다.
+  let depth=0,part='';
+  const result=[];
+  for(const ch of text+'\n'){
+    if(ch==='('||ch==='（')depth++;
+    if(ch===')'||ch==='）')depth=Math.max(0,depth-1);
+    if(!depth&&',，、·;\n'.includes(ch)){
+      if(part.trim())result.push(part.trim());
+      part='';
+    }else part+=ch;
+  }
+  if(part.trim())result.push(part.trim());
+  return result;
+}
+// firebase.js에서 초기화한 동일한 앱을 사용한다. 한 작업이 실패하면 어느 문서도 변경하지 않는다.
+async function kitchenWrite(work){
+  if(!db||!mealsReady||savingWeek)return false;
+  savingWeek=true;
+  const controls=[...document.querySelectorAll('#days textarea,#putMenu,#cutMenu,#cutBasket,#earlier,#later,#thisWeek')];
+  controls.forEach(el=>el.disabled=true);
+  $('saveWeek').disabled=$('saveBasket').disabled=true;
+  const ok=await save(async()=>{
+    const {getFirestore,doc,runTransaction}=await import('https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js');
+    const fs=getFirestore();
+    await runTransaction(fs,tx=>work(tx,path=>doc(fs,path)));
+  });
+  savingWeek=false;
+  controls.forEach(el=>el.disabled=false);
+  $('saveWeek').disabled=$('saveBasket').disabled=false;
+  return ok;
+}
+async function removeMenus(tx,ref,rows){
+  const groups=new Map();
+  for(const m of rows){
+    if(!groups.has(m.x.id))groups.set(m.x.id,[]);
+    groups.get(m.x.id).push(m);
+  }
+  const docs=await Promise.all([...groups].map(async ([id,group])=>{
+    const target=ref('menus/'+id),data=(await tx.get(target)).data();
+    if(group.some(m=>data?.[m.k]!==m.text))throw Error('changed menu');
+    return {target,group};
+  }));
+  for(const {target,group} of docs){
+    if(group[0].k==='title')tx.delete(target);
+    else tx.update(target,Object.fromEntries(group.map(m=>[m.k,''])));
+  }
+}
 $('cutMenu').onclick=async()=>{
-  const m=chosenMenu();
-  if(!m){toast('먼저 추천 메뉴를 선택해 주세요.');return}
-  const ref=db.doc('menus/'+m.x.id);
-  if(!await save(()=>isWeek(m.x)?ref.update({[m.k]:''}):ref.delete()))return;
-  if(menuEdit?.key===m.key)menuEdit=null;
-  toast('추천 메뉴를 삭제했어요.');
+  const rows=chosenMenus();
+  if(!rows.length){toast('먼저 추천 메뉴를 선택해 주세요.');return}
+  if(await kitchenWrite((tx,ref)=>removeMenus(tx,ref,rows)))toast('선택한 추천 메뉴를 삭제했어요.');
 };
-$('menuForm').onsubmit=async ev=>{
-  ev.preventDefault();
-  const form=ev.target,inputs=[...form.querySelectorAll('input')],title=joinMenu(inputs.map(el=>el.value));
-  if(!title){inputs[1].focus();return}
-  if(form.dataset.saving)return;
-  form.dataset.saving='true';
-  if(await save(()=>db.collection('menus').add({title,at:Date.now()})))form.reset();
-  delete form.dataset.saving;
-  inputs[0].focus();
+$('putMenu').onclick=async()=>{
+  const rows=chosenMenus();
+  if(!rows.length){toast('먼저 추천 메뉴를 선택해 주세요.');return}
+  const date=picked,start=monday(date),key=WEEK[weekday(date)][0],listKey=shoppingKey(date);
+  const box=$('days').querySelector(`[data-date="${date}"]`);
+  const parts=rows.map(m=>splitMenu(m.text));
+  const value=[box.value.trimEnd(),...parts.map(([,name])=>name.trim())].filter(Boolean).join('\n');
+  if(value.length>box.maxLength){toast('식단이 너무 길어요. 메뉴를 줄여 주세요.');return}
+  const items=parts.flatMap(([, ,use])=>ingredientNames(use));
+  const previous=weekDoc(start)?.[key];
+  const ok=await kitchenWrite(async(tx,ref)=>{
+    const target=ref('meals/week-'+start),old=(await tx.get(target)).data();
+    if(old?.[key]!==previous)throw Error('changed meal');
+    const list=[...new Set([...(old?.[listKey]||[]),...items])];
+    await removeMenus(tx,ref,rows);
+    tx.set(target,{title:start,at:Date.now(),[key]:value,[listKey]:list},{merge:true});
+  });
+  if(!ok)return;
+  drafts.get(start)?.delete(key);
+  if(!drafts.get(start)?.size)drafts.delete(start);
+  readWeek();
+  toast(nice(date)+' 식단에 '+rows.length+'개 메뉴를 옮겼어요.');
 };
-$('putMenu').onclick=()=>{
-  const m=chosenMenu();
-  if(!m){toast('먼저 추천 메뉴를 선택해 주세요.');return}
-  if(!mealsReady)return;
-  const box=$('days').querySelector(`[data-date="${picked}"]`);
-  box.value=m.text;
-  box.dispatchEvent(new Event('input',{bubbles:true}));
-  toast(nice(picked)+' 식단에 넣었어요. 저장을 눌러 주세요.');
+$('cutBasket').onclick=async()=>{
+  const selected=checkedKeys($('shopping'));
+  if(!selected.size){toast('삭제할 재료를 선택해 주세요.');return}
+  const dates=shoppingDays();
+  const ok=await kitchenWrite(async(tx,ref)=>{
+    const docs=[];
+    for(const start of new Set(dates.map(monday))){
+      const target=ref('meals/week-'+start);
+      const data=(await tx.get(target)).data();
+      if(data)docs.push({target,data,start});
+    }
+    for(const {target,data,start} of docs){
+      const changes={};
+      for(const date of dates.filter(d=>monday(d)===start)){
+        const k=shoppingKey(date);
+        if(data[k]?.some(name=>selected.has(name)))changes[k]=data[k].filter(name=>!selected.has(name));
+      }
+      if(Object.keys(changes).length)tx.update(target,changes);
+    }
+  });
+  if(ok)toast('선택한 재료를 장바구니에서 지웠어요.');
 };
+
 const stocks=[...$('kitchen').querySelectorAll('.stock')];
 let ingredients=[];
 const rank=x=>x.order??-(x.at||0);
