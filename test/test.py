@@ -75,8 +75,12 @@ with P() as p:
     assert not g.locator('[data-page=trip],[data-page=goal],[data-page=study]').count()
     go('meeting')
     assert '테스트 이야기' in g.inner_text('#talks')
+    assert g.inner_text('#talks .agendaWho')=='함께'
+    assert g.locator('#talkWho option').all_inner_texts()==['함께','지현','현제']
+    g.select_option('#talkWho',index=1)
     g.fill('#talk','테스트 안건');g.click('#talkForm button');g.wait_for_timeout(100)
-    assert g.locator('#talks li').count()==2
+    assert g.locator('#talks li').count()==2 and g.input_value('#talkWho')=='함께'
+    assert g.locator('#talks li').filter(has_text='테스트 안건').locator('.agendaWho').inner_text()=='지현'
     g.click('#newMeeting');assert g.input_value('#fKind')=='회의'
     g.fill('#fTitle','테스트 회의');g.fill('#fDate','2026-12-31')
     assert not g.is_visible('#meetingFields') and not g.is_visible('#addTask')
@@ -107,6 +111,7 @@ with P() as p:
     go('meeting');g.click('#minutesList button')
     assert g.input_value('#minutes')=='논의 내용 <b>' and g.locator('#taskRows .taskRow').count()==2
     assert g.locator('#agendaChoices input:checked').count()==1
+    assert g.inner_text('#agendaChoices input:checked + .agendaWho')=='지현'
     assert g.locator('#taskRows input[type=date]').first.input_value()=='2027-01-15'
     g.fill('#minutes','수정');g.click('#evForm button.go');g.wait_for_selector('#nav')
     go('home');assert g.locator('#homeTasks input:checked').count()==1

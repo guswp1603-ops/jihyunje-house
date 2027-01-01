@@ -242,6 +242,9 @@ main.wrap{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:
 aside{display:grid;gap:18px;align-content:start}
 .add{display:flex;gap:8px;margin:12px 0}
 .add button{flex:none}
+#talkWho{width:84px;flex:none;padding-inline:10px}
+.agendaWho{flex:none;background:#edf4ff;color:var(--blue);font-weight:600;font-size:13px;padding:3px 9px;border-radius:12px}
+@media(max-width:440px){#talkForm{display:grid;grid-template-columns:84px 1fr}#talkForm input{grid-row:1;grid-column:1/-1}}
 #talks{list-style:none;margin:0;padding:0}
 #talks li{display:flex;align-items:center;border-bottom:1px solid var(--line)}
 #talks label{flex:1;display:flex;gap:12px;align-items:center;padding:10px 0;min-height:44px}
@@ -278,7 +281,7 @@ aside{display:grid;gap:18px;align-content:start}
 <section class="card sky" aria-label="논의 안건">
 <h2>논의 안건</h2>
 <p class="hint">회의 기록에 선택해 저장한 안건은 이 목록에서 빠져요.</p>
-<form class="add" id="talkForm"><input id="talk" maxlength="200" aria-label="새 논의 안건" placeholder="미리 이야기할 주제"><button class="go">추가</button></form>
+<form class="add" id="talkForm"><select id="talkWho" aria-label="안건 대상"><option>함께</option><option>지현</option><option>현제</option></select><input id="talk" maxlength="200" aria-label="새 논의 안건" placeholder="미리 이야기할 주제"><button class="go">추가</button></form>
 <ul id="talks"></ul>
 </section>
 <section class="card rose"><div class="bar"><h2>회의록</h2></div><div id="minutesList"></div></section>
@@ -446,7 +449,7 @@ function availableTalks(){
 }
 function drawTalks(){
   const l=availableTalks().sort((a,b)=>!!a.done-!!b.done||(b.at||0)-(a.at||0));
-  $('talks').innerHTML=l.map(x=>`<li><label class="${x.done?'done':''}"><input type="checkbox" id="t-${esc(x.id)}" data-t="${esc(x.id)}" ${x.done?'checked':''}>${esc(x.text)}</label><button class="x" data-td="${esc(x.id)}" aria-label="지우기">×</button></li>`).join('')||'<li class="empty">함께 논의할 안건을 적어 주세요.</li>';
+  $('talks').innerHTML=l.map(x=>`<li><label class="${x.done?'done':''}"><input type="checkbox" id="t-${esc(x.id)}" data-t="${esc(x.id)}" ${x.done?'checked':''}><span class="agendaWho">${esc(x.who||'함께')}</span><span>${esc(x.text)}</span></label><button class="x" data-td="${esc(x.id)}" aria-label="지우기">×</button></li>`).join('')||'<li class="empty">함께 논의할 안건을 적어 주세요.</li>';
 }
 function drawNotes(){
   const l=[...notes].sort((a,b)=>(b.at||0)-(a.at||0));
@@ -484,14 +487,14 @@ function taskValues(){
 }
 // 공통 안건을 지워도 선택했던 회의에는 그때의 내용이 남는다.
 function showAgenda(selected){
-  const items=new Map(selected.map(x=>[x.id,x.text]));
-  for(const x of availableTalks())if(!x.done&&!items.has(x.id))items.set(x.id,x.text);
-  $('agendaChoices').innerHTML=[...items].map(([id,text])=>
-    `<label><input type="checkbox" value="${esc(id)}" ${selected.some(x=>x.id===id)?'checked':''}><span>${esc(text)}</span></label>`
+  const items=new Map(selected.map(x=>[x.id,x]));
+  for(const x of availableTalks())if(!x.done&&!items.has(x.id))items.set(x.id,x);
+  $('agendaChoices').innerHTML=[...items].map(([id,{text,who='함께'}])=>
+    `<label><input type="checkbox" value="${esc(id)}" ${selected.some(x=>x.id===id)?'checked':''}><span class="agendaWho">${esc(who)}</span><span>${esc(text)}</span></label>`
   ).join('')||'<p class="empty">회의 탭에 논의 안건을 먼저 추가해 주세요.</p>';
 }
 function agendaValues(){
-  return [...$('agendaChoices').querySelectorAll(':checked')].map(el=>({id:el.value,text:el.nextElementSibling.textContent}));
+  return [...$('agendaChoices').querySelectorAll(':checked')].map(el=>({id:el.value,who:el.nextElementSibling.textContent,text:el.parentElement.lastElementChild.textContent}));
 }
 function foldSchedule(fold){
   if(fold&&!$('evForm').reportValidity())return;
@@ -603,7 +606,11 @@ $('evForm').onsubmit=async ev=>{
   if(await saveEditor(write)){sel=date;[vy,vm]=parts(date);cal()}
 };
 $('del').onclick=()=>{history.back();remove('events',editing,'일정을 지웠어요.')};
-$('talkForm').onsubmit=async ev=>{ev.preventDefault();const text=$('talk').value.trim();if(text&&await save(()=>db.collection('talks').add({text,done:false,at:Date.now()})))$('talk').value=''};
+$('talkForm').onsubmit=async ev=>{
+  ev.preventDefault();
+  const text=$('talk').value.trim(),who=$('talkWho').value;
+  if(text&&await save(()=>db.collection('talks').add({text,who,done:false,at:Date.now()})))$('talkForm').reset();
+};
 $('talks').onchange=async ev=>{const id=ev.target.dataset.t;if(id&&!await save(()=>db.doc('talks/'+id).update({done:ev.target.checked})))drawTalks()};
 $('talks').onclick=ev=>{const id=ev.target.dataset.td;if(id)remove('talks',talks.find(x=>x.id===id),'안건을 지웠어요.')};
 $('memoForm').onsubmit=async ev=>{ev.preventDefault();const text=$('memo').value.trim();if(text&&await save(()=>db.collection('notes').add({text,from:db.me,heart:false,at:Date.now()})))$('memo').value=''};
