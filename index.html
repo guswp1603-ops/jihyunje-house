@@ -180,7 +180,15 @@ body:has(.editor:not([hidden])){background:white;padding-bottom:var(--safe)}
 .editor textarea.title{background:none;border:0;border-radius:0;padding:0 0 12px;font-size:26px!important;font-weight:700;letter-spacing:-.035em;line-height:1.35;min-height:48px;resize:none;overflow:hidden;border-bottom:1px solid var(--line)}
 .editor .delete{color:var(--coral);justify-self:start}
 .two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
-@media(max-width:520px){.two:has(input[type=date]){grid-template-columns:1fr}}
+#evForm .allDay{display:flex;align-items:center;justify-content:space-between;color:var(--ink);font-size:16px}
+#fAllDay{appearance:none;-webkit-appearance:none;cursor:pointer;flex:none;width:51px;height:31px;min-height:0;padding:2px;border:0;border-radius:20px;background:#aaaeb7}
+#fAllDay::before{content:"";display:block;width:27px;height:27px;border-radius:50%;background:white;box-shadow:0 1px 4px #0003}
+#fAllDay:checked{background:#30b957}
+#fAllDay:checked::before{transform:translateX(20px)}
+.dateRow{display:grid;grid-template-columns:minmax(0,1fr) minmax(128px,38%);gap:12px}
+.dateRow:has([hidden]){grid-template-columns:1fr}
+.dateRow input{padding-inline:9px}
+@media(max-width:355px){.dateRow{grid-template-columns:1fr}}
 #toast{position:fixed;inset:auto 12px calc(96px + var(--safe));margin:auto;max-width:440px;background:var(--ink);color:#fff;border-radius:14px;padding:10px 16px;display:flex;align-items:center;gap:12px;z-index:9}
 #toast span{flex:1}#toast button{background:#fff;color:var(--ink)}
 </style>
@@ -192,8 +200,16 @@ body:has(.editor:not([hidden])){background:white;padding-bottom:var(--safe)}
 <button type="submit" class="go">저장</button>
 </div>
 <label>일정<textarea class="title" rows="1" id="fTitle" required maxlength="80" placeholder="일정 제목"></textarea></label>
-<div class="two"><label>날짜<input id="fDate" type="date" required></label><label>끝나는 날 (선택)<input id="fEnd" type="date"></label></div>
-<div class="two"><label>종류<select id="fKind"><option>약속<option>기념일<option>여행<option>집<option>돈</select></label><label>누구<select id="fWho"><option>함께<option>지현<option>현제</select></label></div>
+<label class="allDay">종일<input type="checkbox" role="switch" id="fAllDay" checked></label>
+<div class="dateRow">
+<label>시작일<input id="fDate" type="date" required></label>
+<label hidden>시작 시간<input id="fStartTime" type="time" required disabled></label>
+</div>
+<div class="dateRow">
+<label>종료일<input id="fEnd" type="date"></label>
+<label hidden>종료 시간<input id="fEndTime" type="time" required disabled></label>
+</div>
+<div class="two"><label>종류<select id="fKind"><option>약속<option>기념일<option>가족행사<option>여행<option>집<option>돈</select></label><label>누구<select id="fWho"><option>함께<option>지현<option>현제</select></label></div>
 <label>반복<select id="fRep"><option value="">반복 안 함<option value="y">매년<option value="m">매달</select></label>
 <label>장소와 챙길 것 (선택)<textarea id="fNote" maxlength="200" rows="4"></textarea></label>
 <button type="button" class="delete" id="del">일정 삭제</button>
@@ -217,7 +233,7 @@ body:has(.editor:not([hidden])){background:white;padding-bottom:var(--safe)}
 {
 const $=i=>document.getElementById(i);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
-const K={약속:'#1769c4',기념일:'#d63f5c',여행:'#a8600a',집:'#7a5a44',돈:'#1d7a5c'};
+const K={약속:'#1769c4',기념일:'#d63f5c',가족행사:'#7950bb',여행:'#a8600a',집:'#7a5a44',돈:'#1d7a5c'};
 const color=k=>Object.hasOwn(K,k)?K[k]:K.약속;
 const p2=n=>String(n).padStart(2,'0');
 const iso=(y,m,d)=>{const t=new Date(y,m,d);return `${t.getFullYear()}-${p2(t.getMonth()+1)}-${p2(t.getDate())}`};
@@ -229,6 +245,13 @@ const nice=s=>{const a=parts(s);return `${a[1]+1}월 ${a[2]}일 ${'일월화수�
 const diff=(a,b)=>Math.round((Date.UTC(...parts(b))-Date.UTC(...parts(a)))/864e5);
 
 // 반복 일정은 말일을 넘으면 그 달의 마지막 날로 맞춘다 (31일 → 2월 28일)
+function eventTime(e){
+  if(!e.startTime||!e.endTime)return '';
+  const day=s=>s.slice(5).replace('-','/');
+  return e.end&&e.end!==e.date
+    ?day(e.date)+' '+e.startTime+' – '+day(e.end)+' '+e.endTime
+    :e.startTime+' – '+e.endTime;
+}
 function on(e,s){
   if(!e.repeat)return s>=e.date&&s<=(e.end||e.date);
   if(s<e.date)return false;
@@ -283,8 +306,8 @@ function cal(){
   const f=document.activeElement?.dataset?.d;
   $('cal').innerHTML=h;
   if(f)$('cal').querySelector(`[data-d="${f}"]`)?.focus();
-  const es=events.filter(e=>on(e,sel));
-  $('day').innerHTML=`<h3>${nice(sel)}</h3>`+(es.map(e=>`<button class="ev" data-e="${esc(e.id)}" style="--k:${color(e.kind)}"><span>${esc(e.title)}<small>${esc([e.who,e.kind,{y:'매년',m:'매달'}[e.repeat],e.note].filter(Boolean).join(' · '))}</small></span></button>`).join('')||'<p class="empty">아직 일정이 없어요.</p>');
+  const es=events.filter(e=>on(e,sel)).sort((a,b)=>(a.startTime||'').localeCompare(b.startTime||''));
+  $('day').innerHTML=`<h3>${nice(sel)}</h3>`+(es.map(e=>`<button class="ev" data-e="${esc(e.id)}" style="--k:${color(e.kind)}"><span>${esc(e.title)}<small>${esc([eventTime(e),e.who,e.kind,{y:'매년',m:'매달'}[e.repeat],e.note].filter(Boolean).join(' · '))}</small></span></button>`).join('')||'<p class="empty">아직 일정이 없어요.</p>');
 }
 function drawTalks(){
   const l=[...talks].sort((a,b)=>!!a.done-!!b.done||(b.at||0)-(a.at||0));
@@ -295,10 +318,26 @@ function drawNotes(){
   $('notes').innerHTML=l.map(x=>{const d=new Date(Number(x.at)||0);return `<div class="note ${x.from==='현제'?'b':''}"><p>${esc(x.text)}</p><div><span>${esc(x.from)}, ${d.getMonth()+1}월 ${d.getDate()}일</span><button class="x heart" data-h="${esc(x.id)}" aria-pressed="${!!x.heart}" aria-label="하트">${x.heart?'♥':'♡'}</button><button class="x" data-nd="${esc(x.id)}" aria-label="지우기">×</button></div></div>`}).join('')||'<p class="empty">첫 메모를 남겨보세요.</p>';
 }
 
+function syncTimes(){
+  for(const input of [$('fStartTime'),$('fEndTime')]){
+    input.disabled=$('fAllDay').checked;
+    input.parentElement.hidden=input.disabled;
+  }
+}
+$('fAllDay').onchange=syncTimes;
+$('fDate').onchange=()=>{
+  if(!$('fEnd').value||$('fEnd').value===$('fDate').dataset.previous)$('fEnd').value=$('fDate').value;
+  $('fDate').dataset.previous=$('fDate').value;
+};
 function open(e,kind){
   editing=e||null;
   $('dlgT').textContent=e?'일정 고치기':'일정 추가';$('del').hidden=!e;
-  $('fTitle').value=e?.title||'';$('fDate').value=e?.date||sel;$('fEnd').value=e?.end||'';
+  $('fTitle').value=e?.title||'';$('fDate').value=e?.date||sel;$('fEnd').value=e?.end||$('fDate').value;
+  $('fDate').dataset.previous=$('fDate').value;
+  $('fAllDay').checked=!(e?.startTime&&e?.endTime);
+  $('fStartTime').value=e?.startTime||'09:00';
+  $('fEndTime').value=e?.endTime||'10:00';
+  syncTimes();
   $('fKind').value=e?.kind||kind||'약속';$('fWho').value=e?.who||'함께';$('fRep').value=e?.repeat||'';$('fNote').value=e?.note||'';
   showEditor('dlg',e?'event-edit':'event-new');
 }
@@ -311,9 +350,19 @@ $('day').onclick=ev=>{const b=ev.target.closest('[data-e]');if(b)open(events.fin
 $('fKind').onchange=()=>{if($('fKind').value==='기념일'&&!$('fRep').value)$('fRep').value='y'};
 $('evForm').onsubmit=async ev=>{
   ev.preventDefault();
-  const date=$('fDate').value,repeat=$('fRep').value,end=$('fEnd').value,title=$('fTitle').value.trim();
+  const date=$('fDate').value,repeat=$('fRep').value,end=$('fEnd').value||date,title=$('fTitle').value.trim();
   if(!title)return;
-  const body={title,date,end:!repeat&&end>date?end:'',kind:$('fKind').value,who:$('fWho').value,repeat,note:$('fNote').value.trim()};
+  if(end<date){toast('종료일은 시작일과 같거나 이후여야 해요.');$('fEnd').focus();return}
+  if(repeat&&end!==date){toast('반복 일정은 시작일과 종료일을 같게 설정해 주세요.');$('fEnd').focus();return}
+  const body={title,date,end:end>date?end:'',kind:$('fKind').value,who:$('fWho').value,repeat,note:$('fNote').value.trim()};
+  if(!$('fAllDay').checked){
+    body.startTime=$('fStartTime').value;
+    body.endTime=$('fEndTime').value;
+    if(date===end&&body.endTime<=body.startTime){
+      toast('종료 시간을 늦추거나 종료일을 다음 날로 바꿔 주세요.');
+      $('fEndTime').focus();return;
+    }
+  }
   const ref=()=>editing?db.doc('events/'+editing.id):db.collection('events').doc();
   if(await saveEditor(()=>ref().set(body))){sel=date;[vy,vm]=parts(date);cal()}
 };
@@ -452,7 +501,7 @@ function drawPlans(){
   const t=today();
   document.querySelectorAll('[data-plans]').forEach(box=>{
     const up=events.filter(e=>e.kind===box.dataset.plans).map(e=>({e,d:next(e,t)})).filter(x=>x.d).sort((a,b)=>a.d<b.d?-1:1);
-    box.innerHTML=up.map(({e,d})=>`<div class="item"><button data-ev="${esc(e.id)}"><strong>${esc(e.title)}</strong><em>${diff(t,d)?'D-'+diff(t,d):'오늘'}</em><small>${esc([nice(d),e.note].filter(Boolean).join(' · '))}</small></button></div>`).join('')||'<p class="empty">여기서 추가하면 홈 달력에도 보여요.</p>';
+    box.innerHTML=up.map(({e,d})=>`<div class="item"><button data-ev="${esc(e.id)}"><strong>${esc(e.title)}</strong><em>${diff(t,d)?'D-'+diff(t,d):'오늘'}</em><small>${esc([nice(d),eventTime(e),e.note].filter(Boolean).join(' · '))}</small></button></div>`).join('')||'<p class="empty">여기서 추가하면 홈 달력에도 보여요.</p>';
   });
 }
 let cur=null,item=null;

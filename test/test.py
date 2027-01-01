@@ -25,16 +25,30 @@ with P() as p:
     g.click('#fwd');g.click('#fwd');assert '월말' in g.get_attribute('[data-d="2027-02-28"]','aria-label') or g.locator('[data-d="2027-02-28"] em').count()==1
     g.click('#fwd');g.click('#fwd');assert g.locator('[data-d="2027-04-30"] em').count()==1
     g.click('[data-d="2027-04-10"]');g.click('#new');g.fill('#fTitle','제주 <b>여행');g.fill('#fEnd','2027-04-12');g.select_option('#fKind','여행')
+    assert g.is_checked('#fAllDay') and not g.is_visible('#fStartTime')
+    assert g.locator('#fKind option').all_text_contents()[1:3]==['기념일','가족행사']
     assert g.url.endswith('#home/event-new') and not g.is_visible('#nav')
     assert g.evaluate('document.documentElement.scrollWidth')<=w
     assert g.locator("#evForm").bounding_box()["width"]>=min(w-48,620)
     g.screenshot(path=f'{HERE}/event{w}.png')
     g.click('#evForm button.go');g.wait_for_timeout(100);assert g.locator('[data-d="2027-04-12"] em').count()==1
     g.click('.ev');original=g.input_value('#fTitle')
+    assert g.is_checked('#fAllDay')
     g.fill('#fTitle','수정 중');g.go_back();g.wait_for_selector('#nav')
     g.click('.ev');assert g.input_value('#fTitle')==original
     g.click('#del');g.wait_for_timeout(100);assert g.locator('[data-d="2027-04-12"] em').count()==0
     g.click('#toast button');g.wait_for_timeout(100);assert g.locator('[data-d="2027-04-12"] em').count()==1
+    g.click('#new');g.fill('#fTitle','테스트');g.select_option('#fKind','가족행사')
+    g.uncheck('#fAllDay');g.fill('#fStartTime','14:00');g.fill('#fEndTime','13:00')
+    g.click('#evForm button.go');assert g.is_visible('#evForm') and '종료 시간' in g.inner_text('#toast')
+    g.fill('#fEndTime','15:00');g.click('#evForm button.go')
+    timed=g.locator('.ev').filter(has_text='가족행사')
+    timed.wait_for();assert '14:00 – 15:00' in timed.inner_text()
+    timed.click();assert not g.is_checked('#fAllDay') and g.input_value('#fStartTime')=='14:00'
+    assert g.evaluate('document.documentElement.scrollWidth')<=w
+    g.check('#fAllDay');g.click('#evForm button.go');timed.wait_for()
+    assert '14:00' not in timed.inner_text()
+    timed.click();g.click('#del');g.wait_for_selector('#nav')
     assert g.inner_text('#who')=='현제 이름으로 남겨요.' and g.locator('#who button').count()==0;g.fill('#memo','오늘도 고마워');g.click('#send');g.wait_for_timeout(100);g.click('[data-h]');assert '♥' in g.inner_text('#notes') and '현제,' in g.inner_text('#notes')
     g.check('#talks input');g.fill('#talk','봄 여행');g.click('#talkForm button');g.wait_for_timeout(100);assert g.locator('#talks li').count()==2
     g.evaluate('document.activeElement.blur();scrollTo(0,0);document.getElementById("toast").hidden=true');g.wait_for_timeout(500);g.screenshot(path=f'{HERE}/s{w}.png',full_page=True)
