@@ -37,7 +37,6 @@ with P() as p:
     g.fill('#fTitle','수정 중');g.go_back();g.wait_for_selector('#nav')
     g.click('.ev');assert g.input_value('#fTitle')==original
     g.click('#del');g.wait_for_timeout(100);assert g.locator('[data-d="2027-04-12"] em').count()==0
-    g.click('#toast button');g.wait_for_timeout(100);assert g.locator('[data-d="2027-04-12"] em').count()==1
     g.click('#new');g.fill('#fTitle','테스트');g.select_option('#fKind','가족행사')
     g.uncheck('#fAllDay');g.fill('#fStartTime','14:00');g.fill('#fEndTime','13:00')
     g.click('#evForm button.go');assert g.is_visible('#evForm') and '종료 시간' in g.inner_text('#toast')
@@ -73,7 +72,7 @@ with P() as p:
     go('goal');add('한 해 돌아보기',happy='테스트 순간');assert '2026년' in g.inner_text('section[aria-label="한 해 돌아보기"]')
     go('trip');add('하고 싶은 일',title='오로라 보기',type='버킷리스트',when='2028년 겨울',budget='600');g.screenshot(path=f'{HERE}/r{w}.png',full_page=True)
     g.click('text=오로라 보기');g.select_option('#g-state','해봤어');g.click('#itForm button.go');g.wait_for_timeout(80);assert '오로라' in g.inner_text('section[aria-label="함께 해본 일"]')
-    g.click('text=오로라 보기');g.click('#del2');g.wait_for_timeout(80);g.click('#toast button');g.wait_for_timeout(80);assert '오로라' in g.inner_text('section[aria-label="함께 해본 일"]')
+    g.click('text=오로라 보기');g.click('#del2');g.wait_for_timeout(80);assert g.locator('#toast button').count()==0 and '오로라' not in g.inner_text('section[aria-label="함께 해본 일"]')
     go('house');add('눈여겨본 단지',title='단지 <b>',price='85000',size='59');g.click('[data-plan="집"]');assert g.input_value('#fKind')=='집';g.fill('#fTitle','임장');g.click('#evForm button.go');g.wait_for_timeout(80);assert '임장' in g.inner_text('[data-plans="집"]')
     g.screenshot(path=f'{HERE}/h{w}.png',full_page=True)
     # 기존 부엌 기록, 주간 메모, 재료 선택과 정렬
@@ -85,7 +84,7 @@ with P() as p:
     assert not g.locator('#days textarea[placeholder]').count()
     assert g.locator('.fold[aria-expanded=false]').count()==3
     assert len({el.bounding_box()['y'] for el in g.locator('.fold').all()})==1
-    assert g.locator('.half').first.bounding_box()['y']==g.locator('.half').last.bounding_box()['y']
+    assert (g.locator('.half').first.bounding_box()['y']==g.locator('.half').last.bounding_box()['y'])==(w>860)
     g.fill('#basket','테스트 목록')
     g.fill('[name=mon]','첫 줄\n둘째 줄')
     g.fill('[name=sun]','<b>메뉴')
@@ -120,31 +119,30 @@ with P() as p:
     assert names()==['가','기존 재료','다','나']
     check(0);check(2);fr.locator('[data-action=delete]').click()
     assert names()==['기존 재료','나']
-    g.click('#toast button');assert len(names())==4
-    check(2);fr.locator('[data-action=urgent]').click()
+    check(0);fr.locator('[data-action=urgent]').click()
     fr.locator('.urgent .rename').click();fr.locator('.editName').fill('새 이름')
     fr.locator('[data-action=rename]').click()
     fr.locator('.fold').click();assert not fr.locator('ul').is_visible()
     fr.locator('.fold').click();assert fr.locator('.urgent span').inner_text()=='새 이름'
-    # 추천 메뉴: 한 주 묶음도 낱개로 보이고, 바로 추가, 수정, 삭제, 식단표에 넣기
-    def dishes():return g.locator('#menuList .rename').all_inner_texts()
-    assert dishes()==['지난주 메뉴'] and '12월' not in g.inner_text('section[aria-label="한 주 추천 메뉴"]')
+    # 추천 메뉴: 종류, 메뉴, 재료 세 칸. 바로 추가, 수정, 삭제, 식단표에 넣기
+    def dishes():return [' / '.join(t.strip() for t in r.locator('td').all_inner_texts()[1:]) for r in g.locator('#menuList tr').all()]
+    def new(*v):
+      for i,t in enumerate(v):g.locator('.newMenu input').nth(i).fill(t)
+      g.locator('.newMenu input').nth(2).press('Enter');g.wait_for_timeout(80)
+    assert dishes()==[' / 지난주 메뉴 / ']
+    assert '장볼 것' not in g.inner_text('#kitchen')
     g.click('#putMenu');assert '선택해' in g.inner_text('#toast')
-    g.fill('#menuName','새 <b>메뉴');g.press('#menuName','Enter');g.wait_for_timeout(80)
-    assert dishes()==['새 <b>메뉴','지난주 메뉴']
-    g.click('#menuList li:nth-child(2) .rename');g.fill('#menuList .editName','고친 메뉴');g.click('#saveMenu');g.wait_for_timeout(80)
-    assert dishes()==['새 <b>메뉴','고친 메뉴']
-    g.check('#menuList li:nth-child(2) input')
+    new('한식','국(매운) <b>','두부(반 모), 계란');assert dishes()==['한식 / 국(매운) <b> / 두부(반 모), 계란',' / 지난주 메뉴 / ']
+    g.click('#menuList tr:nth-child(2) .rename');g.fill('#menuList [data-part="0"] input','일식');g.fill('#menuList [data-part="1"] input','고친 메뉴');g.click('#saveMenu');g.wait_for_timeout(80)
+    assert dishes()[1]=='일식 / 고친 메뉴 / '
+    g.check('#menuList tr:nth-child(1) input')
     g.click('#days tr:nth-child(3) th');assert '1일(금)' in g.inner_text('#putMenu')
-    g.fill('[name=fri]','원래 메뉴');g.click('#putMenu');assert g.input_value('[name=fri]')=='고친 메뉴'
-    g.click('#toast button');assert g.input_value('[name=fri]')=='원래 메뉴'
-    g.click('#putMenu');g.click('#saveWeek');g.click('#later');g.click('#earlier');assert g.input_value('[name=fri]')=='고친 메뉴'
-    g.click('#cutMenu');g.wait_for_timeout(80);assert dishes()==['새 <b>메뉴']
-    g.click('#toast button');g.wait_for_timeout(80);assert dishes()==['새 <b>메뉴','고친 메뉴']
-    g.check('#menuList li:nth-child(1) input');g.click('#cutMenu');g.wait_for_timeout(80);assert dishes()==['고친 메뉴']
-    g.click('#toast button');g.wait_for_timeout(80);assert len(dishes())==2
-    for t in ['[한식] 두부부침, 시금치나물 (두부, 계란)','[일식] 도전! 굴 배추 전골 (굴, 배추, 무, 다시마)']:
-      g.fill('#menuName',t);g.press('#menuName','Enter');g.wait_for_timeout(80)
+    g.fill('[name=fri]','원래 메뉴');g.click('#putMenu');assert g.input_value('[name=fri]')=='[한식] 국(매운) <b> (두부(반 모), 계란)'
+    g.click('#saveWeek');g.click('#later');g.click('#earlier');assert g.input_value('[name=fri]').startswith('[한식]')
+    g.click('#cutMenu');g.wait_for_timeout(80);assert dishes()==['일식 / 고친 메뉴 / ']
+    g.check('#menuList input');g.click('#cutMenu');g.wait_for_timeout(80);assert dishes()==['']
+    new('멕시코','치폴레 닭가슴살 볼','닭가슴살, 양배추');new('일식','도전! 굴 배추 전골','굴, 배추, 무, 다시마');new('한식','두부부침, 시금치나물','두부, 계란')
+    g.click('#menuList tr:nth-child(2) .rename')
     assert g.evaluate('document.documentElement.scrollWidth')<=w
     g.evaluate('scrollTo(0,0)');g.wait_for_timeout(300);g.screenshot(path=f'{HERE}/k{w}.png',full_page=True)
     # 구글 로그인 창은 window.open으로 열린다

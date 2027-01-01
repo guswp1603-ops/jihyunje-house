@@ -49,21 +49,21 @@ nav svg{width:22px;height:22px}
 #kitchen .week h1{font-size:22px;margin-right:auto}
 #kitchen .week .bar{gap:8px}
 #kitchen .week table{border-collapse:collapse;display:block}
-#kitchen tbody{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
-#kitchen tr{display:grid;grid-template-rows:auto 1fr;background:#f6f7fa;border-radius:14px;padding:10px}
-#kitchen th{font-size:14px;font-weight:600;padding:4px 0 9px}
-#kitchen th span{color:var(--soft);font-weight:400;margin-left:5px}
-#kitchen tr.current{background:#edf5ff}
-#kitchen tr.current th,#kitchen tr.current span{color:var(--blue)}
-#kitchen td{padding:0}
+#kitchen #days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+#days tr{display:grid;grid-template-rows:auto 1fr;background:#f6f7fa;border-radius:14px;padding:10px}
+#days th{font-size:14px;font-weight:600;padding:4px 0 9px}
+#days th span{color:var(--soft);font-weight:400;margin-left:5px}
+#days tr.current{background:#edf5ff}
+#days tr.current th,#days tr.current span{color:var(--blue)}
+#days td{padding:0}
 #kitchen textarea{display:block;resize:vertical;field-sizing:content;min-height:114px;background:transparent;border:0;border-radius:6px;padding:4px;line-height:1.55}
 #kitchen textarea:focus{background:white;outline:2px solid var(--blue)}
-#kitchen .stock ul,#menuList{padding:0;margin:10px 0 0;list-style:none}
+#kitchen .stock ul{padding:0;margin:10px 0 0;list-style:none}
 #kitchen .stock li[data-lift]{background:#edf5ff}
 #kitchen li[data-drop=before]{box-shadow:inset 0 2px var(--blue)}
 #kitchen li[data-drop=after]{box-shadow:inset 0 -2px var(--blue)}
 #kitchen .grip{touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab;background:none;padding:0;width:38px;color:#808593;font-size:21px}
-#kitchen .stock li,#menuList li{display:flex;align-items:center;min-height:44px;gap:10px;border-bottom:1px solid var(--line);padding:3px 0}
+#kitchen .stock li{display:flex;align-items:center;min-height:44px;gap:10px;border-bottom:1px solid var(--line);padding:3px 0}
 #kitchen .stock input[type=checkbox],#menuList input[type=radio]{width:19px;height:19px;min-height:0;flex:none;accent-color:var(--blue)}
 #kitchen .urgent{color:#c92739;font-weight:650}
 #kitchen .urgent .rename::after{content:' !';margin-left:4px}
@@ -71,12 +71,20 @@ nav svg{width:22px;height:22px}
 #kitchen summary{cursor:pointer;font-weight:600}
 #kitchen .item small{white-space:pre-wrap}
 #kitchen .half{grid-column:span 3}
-#kitchen tr.picked{box-shadow:inset 0 0 0 2px var(--blue)}
+#days tr.picked{box-shadow:inset 0 0 0 2px var(--blue)}
 #kitchen .tools{display:flex;justify-content:flex-end;margin-bottom:8px}
 #kitchen #putMenu{font-size:15px;font-weight:650;margin-right:auto;white-space:nowrap;padding:0 14px;background:#edf5ff}
-#menuList{max-height:360px;overflow:auto}
-#menuList li{overflow-wrap:anywhere}
-#kitchen .shop{margin:10px 0 0;color:var(--soft);font-size:14px}
+#kitchen .menuBox{max-height:420px;overflow:auto;margin-top:10px}
+#menuTable{width:100%;border-collapse:collapse;table-layout:fixed;font-size:14px;line-height:1.5}
+#menuTable th,#menuTable td{border-bottom:1px solid var(--line);padding:9px 6px;text-align:left;overflow-wrap:anywhere}
+#menuTable th{color:var(--soft);font-weight:600;padding-block:6px}
+#menuTable th:first-child{width:32px}
+#menuTable th:nth-child(2){width:64px}
+#menuTable .rename{font-weight:600;padding:0;width:100%}
+#menuTable input[type=radio]{display:block}
+#menuTable input[type=text]{padding:6px;min-height:38px}
+#kitchen .newMenu{display:grid;grid-template-columns:72px minmax(0,1fr) minmax(0,1fr);gap:6px}
+#kitchen .newMenu input{padding-inline:10px}
 #kitchen .half h2{font-size:17px}
 #kitchen #basket{min-height:132px;background:#f6f7fa;padding:12px;border-radius:14px}
 #kitchen .stock{grid-column:span 2;align-self:start}
@@ -84,19 +92,20 @@ nav svg{width:22px;height:22px}
 #kitchen .fold::after{content:"";width:8px;height:8px;border:solid var(--blue);border-width:0 2px 2px 0;transform:rotate(45deg);margin:0 6px 4px}
 #kitchen .fold[aria-expanded=true]::after{transform:rotate(225deg);margin-top:8px}
 #kitchen .rename{background:none;color:inherit;font-weight:inherit;text-align:left;padding:6px 0;flex:1;border-radius:4px}
-#kitchen .stock .editName,#menuList .editName{flex:1;padding:6px;min-height:38px;color:inherit}
+#kitchen .stock .editName{flex:1;padding:6px;min-height:38px;color:inherit}
 #kitchen .stock .bar{justify-content:flex-end}
 @media(max-width:860px){
  #kitchen .stock{display:contents}
- #kitchen .fold{grid-row:3;grid-column:span 2;padding:0 12px;font-size:15px}
+ #kitchen .half{grid-column:1/-1}
+ #kitchen .fold{grid-row:4;grid-column:span 2;padding:0 12px;font-size:15px}
  #kitchen .fold[aria-expanded=true]{background:#e4efff;color:var(--blue)}
  #kitchen .panel{grid-column:1/-1;background:white;padding:12px 16px;border-radius:20px}
  #kitchen .panel .bar::before{content:attr(data-place);margin-right:auto;font-size:16px;font-weight:650}
 }
 @media(max-width:820px){
- #kitchen tbody{grid-template-columns:1fr;gap:4px}
- #kitchen tr{grid-template-columns:66px minmax(0,1fr);grid-template-rows:auto;align-items:center;padding:4px 8px}
- #kitchen th{padding:0;text-align:left}
+ #kitchen #days{grid-template-columns:1fr;gap:4px}
+ #days tr{grid-template-columns:66px minmax(0,1fr);grid-template-rows:auto;align-items:center;padding:4px 8px}
+ #days th{padding:0;text-align:left}
  #kitchen textarea{resize:none;min-height:44px;padding:9px 4px;font-size:16px}
  #kitchen .period{order:3;width:100%;justify-content:space-between;margin:0}
 }
@@ -105,8 +114,6 @@ nav svg{width:22px;height:22px}
  #kitchen .half.card{padding:11px}
  #kitchen .half .bar h2{font-size:15px}
  #kitchen .half .symbol{min-width:28px}
- #kitchen .tools{flex-wrap:wrap;justify-content:space-between}
- #kitchen #putMenu{width:100%}
  #kitchen .half .item button{padding-inline:0}
  #kitchen .half .item strong{font-size:14px}
  #kitchen .symbol{min-width:44px}
@@ -265,7 +272,7 @@ body:has(.editor:not([hidden])){background:white;padding-bottom:var(--safe)}
 .dateRow input{padding-inline:9px}
 @media(max-width:355px){.dateRow{grid-template-columns:1fr}}
 #toast{position:fixed;inset:auto 12px calc(96px + var(--safe));margin:auto;max-width:440px;background:var(--ink);color:#fff;border-radius:14px;padding:10px 16px;display:flex;align-items:center;gap:12px;z-index:9}
-#toast span{flex:1}#toast button{background:#fff;color:var(--ink)}
+#toast span{flex:1}
 </style>
 <main class="editor" id="dlg" aria-labelledby="dlgT" hidden>
 <form id="evForm">
@@ -301,7 +308,7 @@ body:has(.editor:not([hidden])){background:white;padding-bottom:var(--safe)}
 <button type="button" class="delete" id="del2">기록 삭제</button>
 </form>
 </main>
-<div id="toast" role="status" hidden><span></span><button hidden>되돌리기</button></div>
+<div id="toast" role="status" hidden><span></span></div>
 
 <!-- module: 여기 함수 이름(open 등)이 브라우저 기능을 덮어쓰지 않게 한다 -->
 <script type="module">
@@ -341,23 +348,20 @@ function next(e,t){
   return c.find(x=>x>=t);
 }
 
-let db=null,events=[],talks=[],notes=[],sel=today(),editing=null,undo=null,tid;
+let db=null,events=[],talks=[],notes=[],sel=today(),editing=null,tid;
 let [vy,vm]=parts(sel);
 
-function toast(msg,back){
+function toast(msg){
   $('toast').hidden=false;$('toast').firstChild.textContent=msg;
-  undo=back||null;$('toast').lastChild.hidden=!back;
-  clearTimeout(tid);tid=setTimeout(()=>$('toast').hidden=true,back?8000:5000);
+  clearTimeout(tid);tid=setTimeout(()=>$('toast').hidden=true,5000);
 }
-$('toast').lastChild.onclick=()=>{$('toast').hidden=true;undo?.()};
 async function save(f){
   if(!db){toast('아직 연결되지 않았어요. 잠시 뒤 다시 해주세요.');return false}
   try{await f();return true}
   catch(e){toast(e?.code==='permission-denied'?'이 구글 계정에는 저장 권한이 없어요.':'저장하지 못했어요. 잠시 뒤 다시 해주세요.');return false}
 }
 async function remove(col,x,msg){
-  const {id,...body}=x;
-  if(await save(()=>db.doc(col+'/'+id).delete()))toast(msg,()=>save(()=>db.doc(col+'/'+id).set(body)));
+  if(await save(()=>db.doc(col+'/'+x.id).delete()))toast(msg);
 }
 
 function hero(){
@@ -541,9 +545,9 @@ $('kitchen').innerHTML=`
         <button class="symbol" type="button" id="cutMenu" aria-label="선택한 추천 메뉴 삭제">−</button>
         <button class="symbol" type="button" id="saveMenu" aria-label="추천 메뉴 수정 저장">✓</button>
       </div>
-      <input type="text" id="menuName" aria-label="추천 메뉴 이름" placeholder="메뉴 이름" maxlength="200" autocomplete="off">
+      <div class="newMenu">${['종류','메뉴','재료'].map((t,i)=>`<input type="text" aria-label="새 추천 메뉴 ${t}" placeholder="${['한식','메뉴','재료'][i]}" maxlength="100" autocomplete="off">`).join('')}</div>
     </form>
-    <ul id="menuList"></ul><p class="shop" id="menuShop" hidden></p>
+    <div class="menuBox"><table id="menuTable" aria-label="추천 메뉴"><thead><tr><th></th><th scope="col">종류</th><th scope="col">메뉴</th><th scope="col">재료</th></tr></thead><tbody id="menuList"></tbody></table></div>
   </section>
   ${places.map((place,i)=>`<section class="card stock" aria-label="${place}">
     <button class="fold" aria-expanded="false" aria-controls="stock${i}">${place}</button>
@@ -651,35 +655,40 @@ let menus=[],menuEdit=null;
 const isWeek=x=>/^\d{4}-\d\d-\d\d$/.test(x.title);
 const menuRows=()=>[...menus].sort((a,b)=>isWeek(a)-isWeek(b)||(isWeek(a)?b.title.localeCompare(a.title):(b.at||0)-(a.at||0)))
   .flatMap(x=>(isWeek(x)?WEEK.map(([k])=>k):['title']).filter(k=>x[k]).map(k=>({x,k,key:x.id+'/'+k,text:x[k]})));
+// 저장은 '[한식] 메뉴 (재료)' 한 줄, 화면은 세 칸
+const splitMenu=text=>text.match(/^(?:\[([^\]]*)\]\s*)?(.*?)(?:\s+\((.*)\))?$/s).slice(1).map(v=>v||'');
+const joinMenu=values=>{
+  const [kind,name,use]=values.map(v=>v.trim());
+  return name&&(kind&&`[${kind.replace(/[[\]]/g,'')}] `)+name+(use&&` (${use})`);
+};
 const chosenMenu=()=>menuRows().find(m=>m.key===$('menuList').querySelector(':checked')?.value);
 function showMenus(){
   const chosen=$('menuList').querySelector(':checked')?.value;
-  $('menuList').innerHTML=menuRows().map(m=>`<li>
-    <input type="radio" name="menu" aria-label="${esc(m.text)} 선택" value="${esc(m.key)}" ${m.key===chosen?'checked':''}>
-    ${m.key===menuEdit?.key
-      ?`<input class="editName" type="text" maxlength="200" aria-label="추천 메뉴 수정" value="${esc(menuEdit.text)}">`
-      :`<button type="button" class="rename">${esc(m.text)}</button>`}</li>`).join('')||'<li class="empty">아직 비어 있어요.</li>';
-  const shop=menus.filter(x=>isWeek(x)&&x.memo&&diff(today(),x.title)>=-6).map(x=>x.memo).join(', ');
-  $('menuShop').hidden=!shop;
-  $('menuShop').textContent='장볼 것: '+shop;
+  $('menuList').innerHTML=menuRows().map(m=>{
+    const editing=m.key===menuEdit?.key;
+    return `<tr><td><input type="radio" name="menu" aria-label="${esc(m.text)} 선택" value="${esc(m.key)}" ${m.key===chosen?'checked':''}></td>`
+      +(editing?menuEdit.values:splitMenu(m.text)).map((v,i)=>`<td data-part="${i}">${editing
+        ?`<input class="editName" type="text" maxlength="100" aria-label="${['종류','메뉴','재료'][i]} 수정" value="${esc(v)}">`
+        :i===1?`<button type="button" class="rename">${esc(v)}</button>`:esc(v)}</td>`).join('')+'</tr>';
+  }).join('')||'<tr><td colspan="4">아직 비어 있어요.</td></tr>';
 }
 $('menuList').onclick=ev=>{
-  const button=ev.target.closest('.rename');
-  if(!button)return;
-  menuEdit={key:button.closest('li').querySelector('input').value,text:button.textContent};
+  const cell=ev.target.closest('[data-part]');
+  if(!cell||cell.querySelector('input'))return;
+  const key=cell.closest('tr').querySelector('input').value,part=cell.dataset.part;
+  menuEdit={key,values:splitMenu(menuRows().find(m=>m.key===key).text)};
   showMenus();
-  const field=$('menuList').querySelector('.editName');
-  field.focus();field.select();
+  $('menuList').querySelector(`[data-part="${part}"] .editName`).focus();
 };
-$('menuList').oninput=ev=>{if(ev.target.matches('.editName'))menuEdit.text=ev.target.value};
+$('menuList').oninput=ev=>{if(ev.target.matches('.editName'))menuEdit.values[ev.target.closest('td').dataset.part]=ev.target.value};
 $('menuList').onkeydown=ev=>{
   if(!ev.target.matches('.editName')||ev.isComposing)return;
   if(ev.key==='Enter')$('saveMenu').click();
   if(ev.key==='Escape'){menuEdit=null;showMenus()}
 };
 $('saveMenu').onclick=async()=>{
-  if(!menuEdit){toast('수정할 메뉴 이름을 눌러 주세요.');return}
-  const edit=menuEdit,text=edit.text.trim(),[id,k]=edit.key.split('/');
+  if(!menuEdit){toast('수정할 메뉴를 눌러 주세요.');return}
+  const edit=menuEdit,text=joinMenu(edit.values),[id,k]=edit.key.split('/');
   if(!text){toast('메뉴 이름을 입력해 주세요.');return}
   if(!await save(()=>db.doc('menus/'+id).update({[k]:text})))return;
   if(menuEdit===edit)menuEdit=null;
@@ -689,34 +698,29 @@ $('saveMenu').onclick=async()=>{
 $('cutMenu').onclick=async()=>{
   const m=chosenMenu();
   if(!m){toast('먼저 추천 메뉴를 선택해 주세요.');return}
-  const ref=db.doc('menus/'+m.x.id),{id,...body}=m.x;
+  const ref=db.doc('menus/'+m.x.id);
   if(!await save(()=>isWeek(m.x)?ref.update({[m.k]:''}):ref.delete()))return;
   if(menuEdit?.key===m.key)menuEdit=null;
-  toast('추천 메뉴를 삭제했어요.',()=>save(()=>isWeek(m.x)?ref.update({[m.k]:m.text}):ref.set(body)));
+  toast('추천 메뉴를 삭제했어요.');
 };
 $('menuForm').onsubmit=async ev=>{
   ev.preventDefault();
-  const input=$('menuName'),title=input.value.trim();
-  if(!title){input.focus();return}
-  if(input.readOnly)return;
-  input.readOnly=true;
-  if(await save(()=>db.collection('menus').add({title,at:Date.now()})))input.value='';
-  input.readOnly=false;
-  input.focus();
+  const form=ev.target,inputs=[...form.querySelectorAll('input')],title=joinMenu(inputs.map(el=>el.value));
+  if(!title){inputs[1].focus();return}
+  if(form.dataset.saving)return;
+  form.dataset.saving='true';
+  if(await save(()=>db.collection('menus').add({title,at:Date.now()})))form.reset();
+  delete form.dataset.saving;
+  inputs[0].focus();
 };
 $('putMenu').onclick=()=>{
   const m=chosenMenu();
   if(!m){toast('먼저 추천 메뉴를 선택해 주세요.');return}
   if(!mealsReady)return;
-  const box=$('days').querySelector(`[data-date="${picked}"]`),before=box.value,date=picked;
-  const fill=value=>{
-    const el=$('days').querySelector(`[data-date="${date}"]`);
-    if(!el){showWeek(date);return fill(value)}
-    el.value=value;
-    el.dispatchEvent(new Event('input',{bubbles:true}));
-  };
-  fill(m.text);
-  toast(nice(date)+' 식단에 넣었어요. 저장을 눌러 주세요.',()=>fill(before));
+  const box=$('days').querySelector(`[data-date="${picked}"]`);
+  box.value=m.text;
+  box.dispatchEvent(new Event('input',{bubbles:true}));
+  toast(nice(picked)+' 식단에 넣었어요. 저장을 눌러 주세요.');
 };
 const stocks=[...$('kitchen').querySelectorAll('.stock')];
 let ingredients=[];
@@ -880,8 +884,7 @@ for(const section of stocks){
     if(!ok)return;
     section.querySelectorAll(':checked').forEach(el=>el.checked=false);
     if(action==='delete')ids.forEach(id=>pendingNames.delete(id));
-    if(action==='delete')toast('선택한 재료를 삭제했어요.',()=>save(()=>Promise.all(
-      selected.map(({id,...body})=>db.doc('pantry/'+id).set(body)))));
+    if(action==='delete')toast('선택한 재료를 삭제했어요.');
   };
 }
 
