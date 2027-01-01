@@ -316,6 +316,7 @@ const won=n=>{const a=Math.abs(n),e=Math.floor(a/1e4),r=a%1e4;return (n<0?'-':''
 const bar=(v,max)=>max>0?`<u><i style="width:${Math.max(0,Math.min(100,v/max*100))}%"></i></u>`:'';
 const net=x=>(Number(x.total)||0)-(Number(x.debt)||0);
 const D={}; // 목록별 데이터
+const WEEK=Object.entries({mon:'월',tue:'화',wed:'수',thu:'목',fri:'금',sat:'토',sun:'일'});
 // 빨리 먹어야 하는 것부터, 기한이 없으면 맨 뒤
 const byUntil=(a,b)=>(a.until||'9')<(b.until||'9')?-1:1;
 const left=x=>{if(!x.until)return '';const n=diff(today(),x.until);return n<0?'기한 지남':n?'D-'+n:'오늘까지'};
@@ -335,7 +336,10 @@ const PAGES={
     tags:x=>[x.date===today()?'오늘':nice(x.date),x.slot],body:x=>[x.use&&'재료: '+x.use,x.memo]},
    {c:'pantry',t:'냉장고',f:[['title','제품','text',1],['place','보관',['냉장','냉동','상온']],['amount','남은 양','text'],['until','언제까지','date'],['memo','메모','area']],
     cols:['냉동','냉장'],sort:byUntil,tags:x=>[left(x)],body:x=>[x.amount,x.memo]},
-   {c:'pantry',t:'상온 제품',only:x=>x.place==='상온',preset:{place:'상온'},sort:byUntil,tags:x=>[left(x)],body:x=>[x.amount,x.memo]}]},
+   {c:'pantry',t:'상온 제품',only:x=>x.place==='상온',preset:{place:'상온'},sort:byUntil,tags:x=>[left(x)],body:x=>[x.amount,x.memo]},
+   // 문서 하나가 한 주. title은 그 주 월요일. 지나간 주는 저장만 해두고 보이지 않는다
+   {c:'menus',t:'한 주 추천 메뉴',f:[['title','월요일 날짜','date',1],...WEEK.map(([k,d])=>[k,d+'요일','text']),['memo','장볼 것','area']],
+    only:x=>diff(today(),x.title)>-7,sort:(a,b)=>a.title<b.title?-1:1,name:x=>nice(x.title)+'부터',body:x=>[...WEEK.map(([k,d])=>x[k]&&d+'  '+x[k]),x.memo&&'장볼 것: '+x.memo]}]},
  money:{n:'돈',t:'차곡차곡',q:'먼저 모으고 싶은 돈은 어디에 쓸 돈일까?',kind:'돈',
   art:'<rect x="20" y="28" width="64" height="54" rx="16" fill="#d5eefe"/><path d="M28 54h48v12a12 12 0 0 1-12 12H40a12 12 0 0 1-12-12z" fill="#ffd66b"/><rect x="26" y="18" width="52" height="13" rx="6" fill="#1f6fae"/><circle cx="52" cy="6" r="9" fill="#ffc94d"/>',
   l:[{c:'savings',t:'모으는 돈',f:[['title','무엇을 위해','text',1],['now','지금까지 (만원)','number'],['goal','목표 (만원)','number']],
