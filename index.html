@@ -36,7 +36,7 @@ nav a[aria-current]{background:#057aff19;color:var(--blue)}
 nav svg{width:22px;height:22px}
 .page{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;padding-block:30px 64px;align-items:start}
 @media(max-width:820px){.page{grid-template-columns:minmax(0,1fr)}}
-#kitchen{grid-template-columns:repeat(4,minmax(0,1fr));align-items:stretch;gap:14px}
+#kitchen{grid-template-columns:repeat(6,minmax(0,1fr));align-items:stretch;gap:14px}
 #kitchen .card{padding:18px}
 #kitchen .week,#kitchen details{grid-column:1/-1}
 #kitchen .bar{gap:0;margin-bottom:10px}
@@ -59,19 +59,34 @@ nav svg{width:22px;height:22px}
 #kitchen textarea{display:block;resize:vertical;field-sizing:content;min-height:114px;background:transparent;border:0;border-radius:6px;padding:4px;line-height:1.55}
 #kitchen textarea:focus{background:white;outline:2px solid var(--blue)}
 #kitchen .stock ul{padding:0;margin:10px 0 0;list-style:none}
-#kitchen .stock li{display:flex;align-items:center;border-bottom:1px solid var(--line)}
 #kitchen .stock li[data-lift]{background:#edf5ff}
 #kitchen li[data-drop=before]{box-shadow:inset 0 2px var(--blue)}
 #kitchen li[data-drop=after]{box-shadow:inset 0 -2px var(--blue)}
 #kitchen .grip{touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab;background:none;padding:0;width:38px;color:#808593;font-size:21px}
-#kitchen .stock label{flex:1;display:flex;align-items:center;min-height:44px;gap:10px;cursor:pointer;padding:8px 0}
+#kitchen .stock li{display:flex;align-items:center;min-height:44px;gap:10px;border-bottom:1px solid var(--line);padding:3px 0}
 #kitchen .stock input[type=checkbox]{width:19px;height:19px;min-height:0;flex:none;accent-color:var(--blue)}
 #kitchen .urgent{color:#c92739;font-weight:650}
-#kitchen .urgent label::after{content:'!';margin-left:auto}
+#kitchen .urgent .rename::after{content:' !';margin-left:4px}
 #kitchen .stock input[type=text]{border:0;background:#f4f5f8}
 #kitchen summary{cursor:pointer;font-weight:600}
 #kitchen .item small{white-space:pre-wrap}
-@media(max-width:1080px){#kitchen{grid-template-columns:repeat(2,minmax(0,1fr))}}
+#kitchen .half{grid-column:span 3}
+#kitchen .half h2{font-size:17px}
+#kitchen #basket{min-height:132px;background:#f6f7fa;padding:12px;border-radius:14px}
+#kitchen .stock{grid-column:span 2;align-self:start}
+#kitchen .fold{display:flex;justify-content:space-between;align-items:center;padding:0;width:100%;background:white;color:var(--ink);font-size:17px}
+#kitchen .fold::after{content:"";width:8px;height:8px;border:solid var(--blue);border-width:0 2px 2px 0;transform:rotate(45deg);margin:0 6px 4px}
+#kitchen .fold[aria-expanded=true]::after{transform:rotate(225deg);margin-top:8px}
+#kitchen .rename{background:none;color:inherit;font-weight:inherit;text-align:left;padding:6px 0;flex:1;border-radius:4px}
+#kitchen .stock .editName{flex:1;padding:6px;min-height:38px;color:inherit}
+#kitchen .stock .bar{justify-content:flex-end}
+@media(max-width:860px){
+ #kitchen .stock{display:contents}
+ #kitchen .fold{grid-row:3;grid-column:span 2;padding:0 12px;font-size:15px}
+ #kitchen .fold[aria-expanded=true]{background:#e4efff;color:var(--blue)}
+ #kitchen .panel{grid-column:1/-1;background:white;padding:12px 16px;border-radius:20px}
+ #kitchen .panel .bar::before{content:attr(data-place);margin-right:auto;font-size:16px;font-weight:650}
+}
 @media(max-width:820px){
  #kitchen tbody{grid-template-columns:1fr;gap:4px}
  #kitchen tr{grid-template-columns:66px minmax(0,1fr);grid-template-rows:auto;align-items:center;padding:4px 8px}
@@ -80,7 +95,12 @@ nav svg{width:22px;height:22px}
  #kitchen .period{order:3;width:100%;justify-content:space-between;margin:0}
 }
 @media(max-width:580px){
- #kitchen{grid-template-columns:1fr;padding-top:16px}
+ #kitchen{gap:9px;padding-top:16px}
+ #kitchen .half.card{padding:11px}
+ #kitchen .half .bar h2{font-size:15px}
+ #kitchen .half .symbol{min-width:28px}
+ #kitchen .half .item button{padding-inline:0}
+ #kitchen .half .item strong{font-size:14px}
  #kitchen .symbol{min-width:44px}
  #kitchen .week .bar{gap:2px}
  #kitchen .card{padding:15px}
@@ -497,25 +517,34 @@ $('kitchen').innerHTML=`
         <button type="button" class="symbol" id="earlier" aria-label="이전 주">‹</button>
         <span id="range" aria-live="polite"></span>
         <button type="button" class="symbol" id="later" aria-label="다음 주">›</button>
-        <button type="button" id="thisWeek">이번 주</button>
+        <button type="button" id="thisWeek">오늘</button>
       </div>
       <button class="go" id="saveWeek" disabled>저장</button>
     </div>
     <table aria-label="주간 식단표"><tbody id="days"></tbody></table>
   </form>
-  ${places.map(place=>`<section class="card stock" aria-label="${place}">
+  <section class="card half">
+    <div class="bar"><h2><label for="basket">장바구니</label></h2>
+      <button type="submit" form="weekForm" class="symbol" id="saveBasket" aria-label="장바구니와 식단 저장" disabled>✓</button>
+    </div>
+    <textarea id="basket" name="basket" form="weekForm" rows="5" maxlength="4000" placeholder="살 것 적기" disabled></textarea>
+  </section>
+  <section class="card half" aria-label="${suggestions.t}"><div class="bar"><h2>${suggestions.t}</h2>
+    <button class="symbol" data-new="${suggestions.id}" aria-label="추천 메뉴 추가">+</button>
+  </div><div id="${suggestions.id}"></div></section>
+  ${places.map((place,i)=>`<section class="card stock" aria-label="${place}">
+    <button class="fold" aria-expanded="false" aria-controls="stock${i}">${place}</button>
+    <div class="panel" id="stock${i}" hidden>
     <form class="stockForm">
-      <div class="bar"><h2>${place}</h2>
+      <div class="bar" data-place="${place}">
         <button class="symbol" type="submit" aria-label="${place} 재료 추가">+</button>
         <button class="symbol" type="button" data-action="delete" aria-label="${place} 선택 삭제">−</button>
         <button class="symbol" type="button" data-action="urgent" aria-label="${place} 선택 긴급 표시 또는 해제">!</button>
+        <button class="symbol" type="button" data-action="rename" aria-label="${place} 이름 저장">✓</button>
       </div>
       <input type="text" aria-label="${place} 재료 이름" placeholder="재료 이름" maxlength="100" autocomplete="off">
-    </form><ul></ul>
+    </form><ul></ul></div>
   </section>`).join('')}
-  <section class="card" aria-label="${suggestions.t}"><div class="bar"><h2>${suggestions.t}</h2>
-    <button class="symbol" data-new="${suggestions.id}" aria-label="추천 메뉴 추가">+</button>
-  </div><div id="${suggestions.id}"></div></section>
   <details class="card" id="past" hidden><summary>기존 식단</summary><div id="${pastMeals.id}"></div></details>`;
 
 function shiftDate(date,n){
@@ -523,16 +552,25 @@ function shiftDate(date,n){
   d.setDate(d.getDate()+n);
   return iso(d.getFullYear(),d.getMonth(),d.getDate());
 }
-const monday=()=>shiftDate(today(),-((new Date(...parts(today())).getDay()+6)%7));
-let week=monday(),mealsReady=false;
-const savingWeeks=new Set();
+// 화면은 오늘부터 7일, 저장은 기존 월요일 기준 문서와 요일 필드를 유지한다.
+const weekday=date=>(new Date(...parts(date)).getDay()+6)%7;
+const monday=date=>shiftDate(date,-weekday(date));
+let week=today(),mealsReady=false,savingWeek=false;
 const drafts=new Map();
-const weekDoc=()=>D.meals.find(x=>x.id==='week-'+week);
-const dayText=(date,key)=>{
-  const plan=weekDoc();
-  if(plan)return plan[key]??'';
-  return D.meals.filter(x=>x.date===date).map(x=>[x.slot,x.title].filter(Boolean).join(' ')).join('\n');
-};
+const weekDoc=start=>D.meals.find(x=>x.id==='week-'+start);
+function readWeek(){
+  for(const el of document.querySelectorAll('#days textarea,#basket')){
+    const start=monday(el.dataset.date),key=el.name;
+    if(!drafts.get(start)?.has(key)){
+      const saved=weekDoc(start)?.[key];
+      el.value=saved??(key==='basket'?'':D.meals.filter(x=>x.date===el.dataset.date)
+        .map(x=>[x.slot,x.title].filter(Boolean).join(' ')).join('\n'));
+    }else el.value=drafts.get(start).get(key);
+    el.disabled=!mealsReady;
+    sizeMemo(el);
+  }
+  $('saveBasket').disabled=$('saveWeek').disabled=!mealsReady||savingWeek;
+}
 function sizeMemo(el){
   el.style.height='auto';
   el.style.height=el.scrollHeight+'px';
@@ -541,45 +579,51 @@ function showWeek(next){
   week=next;
   const short=s=>s.slice(5).replace('-','.');
   $('range').textContent=week.slice(0,4)+'.'+short(week)+' – '+short(shiftDate(week,6));
-  $('days').innerHTML=WEEK.map(([key,name],i)=>{
-    const date=shiftDate(week,i),text=drafts.get(week)?.[key]??dayText(date,key);
+  $('days').innerHTML=WEEK.map((_,i)=>{
+    const date=shiftDate(week,i),[key,name]=WEEK[weekday(date)];
     return `<tr class="${date===today()?'current':''}"><th scope="row">${name}<span>${date.slice(-2)}</span></th>
-      <td><textarea rows="1" name="${key}" aria-label="${name}요일 식단" maxlength="4000" placeholder="메모" ${mealsReady?'':'disabled'}>${esc(text)}</textarea></td></tr>`;
+      <td><textarea rows="1" data-date="${date}" name="${key}" aria-label="${name}요일 식단" maxlength="4000"></textarea></td></tr>`;
   }).join('');
-  $('days').querySelectorAll('textarea').forEach(sizeMemo);
-  $('saveWeek').disabled=!mealsReady||savingWeeks.has(week);
+  $('basket').dataset.date=week;
+  readWeek();
 }
 $('earlier').onclick=()=>showWeek(shiftDate(week,-7));
 $('later').onclick=()=>showWeek(shiftDate(week,7));
-$('thisWeek').onclick=()=>showWeek(monday());
-$('days').oninput=({target})=>{
-  const edits=drafts.get(week)||{};
-  edits[target.name]=target.value;
-  drafts.set(week,edits);
+$('thisWeek').onclick=()=>showWeek(today());
+$('basket').oninput=$('days').oninput=({target})=>{
+  const start=monday(target.dataset.date);
+  if(!drafts.has(start))drafts.set(start,new Map());
+  drafts.get(start).set(target.name,target.value);
   sizeMemo(target);
 };
 $('weekForm').onsubmit=async ev=>{
   ev.preventDefault();
-  if(!mealsReady||$('saveWeek').disabled)return;
-  const key=week,existing=weekDoc(),values=Object.fromEntries(new FormData(ev.target));
-  const edits=drafts.get(key)||{};
-  const ref=db.doc('meals/week-'+key);
-  savingWeeks.add(key);
-  $('saveWeek').disabled=true;
-  const ok=await save(()=>existing?ref.update({...edits,at:Date.now()}):ref.set({title:key,at:Date.now(),...values}));
-  if(ok){
-    for(const k of Object.keys(edits))if(edits[k]===values[k])delete edits[k];
-    if(!Object.keys(edits).length)drafts.delete(key);
-    if(key===week&&!drafts.has(week))showWeek(key);
-    toast('주간 식단을 저장했어요.');
+  if(!mealsReady||savingWeek)return;
+  const changes=new Map();
+  for(const el of document.querySelectorAll('#days textarea,#basket')){
+    const start=monday(el.dataset.date);
+    if(!drafts.get(start)?.has(el.name))continue;
+    if(!changes.has(start))changes.set(start,{});
+    changes.get(start)[el.name]=el.value;
   }
-  savingWeeks.delete(key);
-  $('saveWeek').disabled=savingWeeks.has(week);
+  if(!changes.size){toast('변경된 내용이 없어요.');return}
+  savingWeek=$('saveBasket').disabled=$('saveWeek').disabled=true;
+  const ok=await save(()=>Promise.all([...changes].map(async ([start,edits])=>{
+    const ref=db.doc('meals/week-'+start);
+    const body={...edits,at:Date.now()};
+    if(weekDoc(start))await ref.update(body);
+    else await ref.set({title:start,...body});
+    const pending=drafts.get(start);
+    for(const [key,value] of Object.entries(edits))if(pending.get(key)===value)pending.delete(key);
+    if(!pending.size)drafts.delete(start);
+  })));
+  if(ok)toast('식단과 장바구니를 저장했어요.');
+  savingWeek=$('saveBasket').disabled=$('saveWeek').disabled=false;
 };
-
 const stocks=[...$('kitchen').querySelectorAll('.stock')];
 let ingredients=[];
 const rank=x=>x.order??-(x.at||0);
+const pendingNames=new Map();
 function showStock(section){
   if(section.dataset.saving||section.querySelector('[data-lift]'))return;
   const place=section.getAttribute('aria-label');
@@ -587,8 +631,10 @@ function showStock(section){
   const rows=ingredients.filter(x=>(x.place||'냉장')===place)
     .sort((a,b)=>Number(!!b.urgent)-Number(!!a.urgent)||rank(a)-rank(b)||a.id.localeCompare(b.id));
   section.querySelector('ul').innerHTML=rows.map(x=>`<li class="${x.urgent?'urgent':''}">
-    <label><input type="checkbox" value="${esc(x.id)}" ${checked.has(x.id)?'checked':''}>
-    <span>${esc(x.title)}</span></label>
+    <input type="checkbox" aria-label="${esc(x.title)} 선택" value="${esc(x.id)}" ${checked.has(x.id)?'checked':''}>
+    ${pendingNames.has(x.id)
+      ?`<input class="editName" type="text" maxlength="100" aria-label="재료명 수정" value="${esc(pendingNames.get(x.id))}">`
+      :`<button type="button" class="rename"><span>${esc(x.title)}</span></button>`}
     <button class="grip" type="button" aria-label="${esc(x.title)} 순서 변경" title="끌거나 위아래 방향키로 이동">≡</button></li>`).join('');
 }
 // 한 구역 안에서 긴급/일반 그룹을 넘지 않고 선택한 묶음을 이동한다.
@@ -660,6 +706,36 @@ function bindDrag(section){
 }
 for(const section of stocks){
   bindDrag(section);
+  const toggle=section.querySelector('.fold'),panel=section.querySelector('.panel');
+  toggle.onclick=()=>{
+    panel.hidden=!panel.hidden;
+    toggle.setAttribute('aria-expanded',String(!panel.hidden));
+  };
+  const list=section.querySelector('ul');
+  list.onclick=ev=>{
+    const button=ev.target.closest('.rename');
+    if(!button)return;
+    const id=button.closest('li').querySelector('input').value;
+    const field=document.createElement('input');
+    field.className='editName';
+    field.type='text';
+    field.maxLength=100;
+    field.setAttribute('aria-label','재료명 수정');
+    field.value=button.textContent;
+    pendingNames.set(id,field.value);
+    button.replaceWith(field);
+    field.focus();
+    field.select();
+  };
+  list.oninput=ev=>{
+    if(ev.target.matches('.editName'))pendingNames.set(ev.target.closest('li').querySelector('input').value,ev.target.value);
+  };
+  list.addEventListener('keydown',ev=>{
+    if(ev.target.matches('.editName')&&ev.key==='Escape'){
+      pendingNames.delete(ev.target.closest('li').querySelector('input').value);
+      showStock(section);
+    }
+  });
   const form=section.querySelector('form'),input=form.querySelector('input'),place=section.getAttribute('aria-label');
   form.onsubmit=async ev=>{
     ev.preventDefault();
@@ -675,6 +751,23 @@ for(const section of stocks){
   form.onclick=async ev=>{
     const action=ev.target.dataset.action;
     if(!action||section.dataset.saving)return;
+    if(action==='rename'){
+      const fields=[...list.querySelectorAll('.editName')];
+      if(!fields.length){toast('수정할 재료 이름을 눌러 주세요.');return}
+      const empty=fields.find(el=>!el.value.trim());
+      if(empty){empty.focus();toast('재료 이름을 입력해 주세요.');return}
+      const edits=fields.map(el=>[el.closest('li').querySelector('input').value,el.value.trim()]);
+      section.dataset.saving='true';
+      fields.forEach(el=>el.readOnly=true);
+      const ok=await save(()=>Promise.all(edits.map(([id,title])=>db.doc('pantry/'+id).update({title}))));
+      if(ok){
+        edits.forEach(([id])=>pendingNames.delete(id));
+        toast('재료 이름을 저장했어요.');
+      }
+      delete section.dataset.saving;
+      showStock(section);
+      return;
+    }
     const ids=[...section.querySelectorAll(':checked')].map(el=>el.value);
     if(!ids.length){toast('먼저 재료를 선택해 주세요.');return}
     const selected=ingredients.filter(x=>ids.includes(x.id));
@@ -688,6 +781,7 @@ for(const section of stocks){
     buttons.forEach(b=>b.disabled=false);
     if(!ok)return;
     section.querySelectorAll(':checked').forEach(el=>el.checked=false);
+    if(action==='delete')ids.forEach(id=>pendingNames.delete(id));
     if(action==='delete')toast('선택한 재료를 삭제했어요.',()=>save(()=>Promise.all(
       selected.map(({id,...body})=>db.doc('pantry/'+id).set(body)))));
   };
@@ -721,7 +815,13 @@ function route(){
   if(location.hash.includes('/'))history.replaceState(null,'','#'+k);
   document.querySelectorAll('[data-page]').forEach(e=>e.hidden=e.dataset.page!==k);
   document.querySelectorAll('#nav a').forEach(a=>a.hash==='#'+k?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
-  if(k==='kitchen')showWeek(week);
+  if(k==='kitchen'){
+    if(!last)for(const section of stocks){
+      section.querySelector('.fold').setAttribute('aria-expanded','false');
+      section.querySelector('.panel').hidden=true;
+    }
+    showWeek(last?week:today());
+  }
   scrollTo(0,last?.y||0);
   last?.trigger?.focus({preventScroll:true});
 }
@@ -810,13 +910,7 @@ function watch(col,put){
     LISTS.filter(o=>o.c===c).forEach(drawList);
     if(c==='meals'){
       mealsReady=true;
-      if(!drafts.has(week))showWeek(week);
-      else WEEK.forEach(([key],i)=>{
-        if(key in drafts.get(week))return;
-        const el=$('weekForm').elements[key];
-        el.value=dayText(shiftDate(week,i),key);
-        sizeMemo(el);
-      });
+      if($('basket').dataset.date)readWeek();
     }
   });
 })().catch(slow);
