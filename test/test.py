@@ -9,7 +9,7 @@ web=http.server.ThreadingHTTPServer(('127.0.0.1',0),functools.partial(Quiet,dire
 threading.Thread(target=web.serve_forever,daemon=True).start()
 # firebase.js 자리에 끼우는 가짜 저장소. 날짜와 이름은 모두 지어낸 값이다.
 mock='''
-const S={events:{a:{title:'테스트 기념일',date:'2027-04-20',kind:'기념일',who:'함께',repeat:'y'},b:{title:'월말 결산',date:'2027-01-31',kind:'돈',who:'함께',repeat:'m'},c:{title:'테스트 생일',date:'2027-04-07',kind:'기념일',who:'현제',repeat:'y'}},talks:{q:{text:'테스트 이야기',done:false,at:1}},notes:{},wants:{w:{title:'테스트 조건',who:'함께',must:'꼭 필요',at:1}},homes:{},savings:{h:{title:'내 집 마련',at:1}},assets:{},trips:{s:{title:'테스트 여행',type:'여행',state:'해봤어',at:1}},study:{},goals:{},reviews:{}};const L={};let n=0;
+const S={events:{a:{title:'테스트 기념일',date:'2027-04-20',kind:'기념일',who:'함께',repeat:'y'},b:{title:'월말 결산',date:'2027-01-31',kind:'돈',who:'함께',repeat:'m'},c:{title:'테스트 생일',date:'2027-04-07',kind:'기념일',who:'현제',repeat:'y'}},talks:{q:{text:'테스트 이야기',done:false,at:1}},notes:{},wants:{w:{title:'테스트 조건',who:'함께',must:'꼭 필요',at:1}},homes:{},savings:{h:{title:'내 집 마련',at:1}},assets:{},trips:{s:{title:'테스트 여행',type:'여행',state:'해봤어',at:1}},study:{},goals:{},reviews:{},meals:{},pantry:{}};const L={};let n=0;
 const fire=c=>L[c]?.({docs:Object.entries(S[c]).map(([id,d])=>({id,data:()=>d})),metadata:{fromCache:false}});
 const doc=p=>{const [c,i]=p.split('/');return{set:async d=>{S[c][i]=d;fire(c)},update:async d=>{S[c][i]={...S[c][i],...d};fire(c)},delete:async()=>{delete S[c][i];fire(c)}}};
 export const connect=async()=>({me:'현제',doc,collection:c=>({doc:()=>doc(c+'/n'+n++),add:async d=>doc(c+'/n'+n++).set(d),onSnapshot:f=>{L[c]=f;setTimeout(()=>fire(c),50)}})});'''
@@ -49,6 +49,12 @@ with P() as p:
     g.click('text=오로라 보기');g.click('#del2');g.wait_for_timeout(80);g.click('#toast button');g.wait_for_timeout(80);assert '오로라' in g.inner_text('section[aria-label="함께 해본 일"]')
     go('house');add('눈여겨본 단지',title='단지 <b>',price='85000',size='59');g.click('[data-plan="집"]');assert g.input_value('#fKind')=='집';g.fill('#fTitle','임장');g.click('#evForm button.go');g.wait_for_timeout(80);assert '임장' in g.inner_text('[data-plans="집"]')
     g.screenshot(path=f'{HERE}/h{w}.png',full_page=True)
+    # 부엌: 기한이 가까운 재료가 위, 상온은 따로, 지난 식단은 아래
+    go('kitchen');add('냉장고',title='두부',until='2027-01-05');add('냉장고',title='우유',until='2026-12-31',amount='반 통');add('냉장고',title='만두',place='냉동');add('냉장고',title='햄',until='2026-12-29');add('상온 제품',title='라면',amount='5개')
+    fr=g.locator('section[aria-label="냉장고"]');assert fr.locator('strong').all_inner_texts()==['햄','우유','두부','만두'];assert all(x in fr.inner_text() for x in('기한 지남','D-1','D-6'));assert g.locator('section[aria-label="상온 제품"] strong').all_inner_texts()==['라면']
+    add('식단',title='지난 국',date='2026-12-29');add('식단',title='두부찌개',use='두부');add('식단',title='토스트',slot='아침');add('식단',title='만둣국',date='2027-01-01',slot='점심')
+    assert g.locator('section[aria-label="식단"] strong').all_inner_texts()==['토스트','두부찌개','만둣국','지난 국'] and '오늘' in g.inner_text('section[aria-label="식단"]')
+    g.evaluate('scrollTo(0,0)');g.wait_for_timeout(300);g.screenshot(path=f'{HERE}/k{w}.png',full_page=True)
     # 구글 로그인 창은 window.open으로 열린다
     assert '[native code]' in g.evaluate('String(window.open)')
     assert not er,er
