@@ -9,16 +9,33 @@ web=http.server.ThreadingHTTPServer(('127.0.0.1',0),functools.partial(Quiet,dire
 threading.Thread(target=web.serve_forever,daemon=True).start()
 # firebase.js 자리에 끼우는 가짜 저장소. 날짜와 이름은 모두 지어낸 값이다.
 mock='''
-const S={events:{a:{title:'테스트 기념일',date:'2027-04-20',kind:'기념일',who:'함께',repeat:'y'},b:{title:'월말 결산',date:'2027-01-31',kind:'돈',who:'함께',repeat:'m'},c:{title:'테스트 생일',date:'2027-04-07',kind:'기념일',who:'현제',repeat:'y'}},talks:{q:{text:'테스트 이야기',done:false,at:1}},notes:{},wants:{w:{title:'테스트 조건',who:'함께',must:'꼭 필요',at:1}},homes:{},savings:{h:{title:'내 집 마련',at:1}},assets:{},trips:{s:{title:'테스트 여행',type:'여행',state:'해봤어',at:1}},study:{},goals:{},reviews:{},meals:{m:{title:'기존 식단',slot:'점심',date:'2026-12-30'}},pantry:{p:{title:'기존 재료',place:'냉장',amount:'테스트'}},menus:{o:{title:'2026-12-21',mon:'지난주 메뉴'}}};const L={};let n=0;
+const S={events:{a:{title:'테스트 기념일',date:'2027-04-20',kind:'기념일',who:'함께',repeat:'y'},b:{title:'월말 결산',date:'2027-01-31',kind:'돈',who:'함께',repeat:'m'},c:{title:'테스트 생일',date:'2027-04-07',kind:'기념일',who:'현제',repeat:'y'}},talks:{q:{text:'테스트 이야기',done:false,at:1}},notes:{},wants:{w:{title:'테스트 조건',who:'함께',must:'꼭 필요',at:1}},homes:{},savings:{h:{title:'내 집 마련',at:1}},assets:{},trips:{s:{title:'테스트 여행',type:'여행',state:'해봤어',at:1}},study:{},goals:{},reviews:{},meals:{m:{title:'기존 식단',slot:'점심',date:'2026-12-30'}},pantry:{p:{title:'기존 재료',place:'냉장',amount:'테스트'}},menus:{o:{title:'2026-12-21',mon:'지난주 메뉴',tue:'[한식] 테스트국 (계란, 대파(반 개))'},a:{title:'[한식] 두부부침 (두부, 계란)'},b:{title:'[일식] 테스트 요리 (양배추, 당근)'}}};const L={};let n=0;
 const fire=c=>L[c]?.({docs:Object.entries(S[c]).map(([id,d])=>({id,data:()=>d})),metadata:{fromCache:false}});
 const doc=p=>{const [c,i]=p.split('/');return{set:async d=>{S[c][i]=d;fire(c)},update:async d=>{S[c][i]={...S[c][i],...d};fire(c)},delete:async()=>{delete S[c][i];fire(c)}}};
-export const connect=async()=>({me:'현제',doc,collection:c=>({doc:()=>doc(c+'/n'+n++),add:async d=>doc(c+'/n'+n++).set(d),onSnapshot:f=>{L[c]=f;setTimeout(()=>fire(c),50)}})});'''
+export const connect=async()=>({me:'현제',doc,collection:c=>({doc:()=>doc(c+'/n'+n++),add:async d=>doc(c+'/n'+n++).set(d),onSnapshot:f=>{L[c]=f;setTimeout(()=>fire(c),50)}})});
+export {S,fire};'''
+# 화면 시험 중 실제 Firebase에 연결하지 않고, 성공한 경우에만 변경을 한꺼번에 반영한다.
+transaction_mock="""
+const {S,fire}=await import(location.origin+'/firebase.js');
+export const getFirestore=()=>S,doc=(_,path)=>path.split('/');
+export async function runTransaction(_,work){
+  const copy=structuredClone(S),changed=new Set();
+  const put=([c,i],d)=>{copy[c][i]={...copy[c][i],...d};changed.add(c)};
+  await work({
+    get:async ([c,i])=>({data:()=>copy[c][i]}),
+    set:put,update:put,delete:([c,i])=>{delete copy[c][i];changed.add(c)}
+  });
+  if(window.failWrite)throw Error('test');
+  for(const c of changed){S[c]=copy[c];fire(c)}
+}
+"""
 with P() as p:
   b=p.chromium.launch(executable_path=os.environ.get('CHROME'))
   for w,h in((1180,900),(390,844)):
     c=b.new_context(viewport={'width':w,'height':h},timezone_id='Asia/Seoul',locale='ko-KR');g=c.new_page()
     er=[];g.on('pageerror',lambda e:er.append(str(e)))
     g.clock.set_fixed_time('2026-12-30T18:05:00+09:00')
+    g.route('**/firebase-firestore.js',lambda r:r.fulfill(body=transaction_mock,content_type='text/javascript',headers={'Access-Control-Allow-Origin':'*'}))
     g.route('**/firebase.js',lambda r:r.fulfill(body=mock,content_type='text/javascript'));url=f'http://127.0.0.1:{web.server_port}/index.html';g.goto(url,wait_until='domcontentloaded');g.wait_for_timeout(400)
     print(g.inner_text('#next'),'|',g.inner_text('#soon'))
     assert '월말 결산' in g.inner_text('#next') and 'D-32' in g.inner_text('#next')
@@ -124,25 +141,37 @@ with P() as p:
     fr.locator('[data-action=rename]').click()
     fr.locator('.fold').click();assert not fr.locator('ul').is_visible()
     fr.locator('.fold').click();assert fr.locator('.urgent span').inner_text()=='새 이름'
-    # 추천 메뉴: 종류, 메뉴, 재료 세 칸. 바로 추가, 수정, 삭제, 식단표에 넣기
-    def dishes():return [' / '.join(t.strip() for t in r.locator('td').all_inner_texts()[1:]) for r in g.locator('#menuList tr').all()]
-    def new(*v):
-      for i,t in enumerate(v):g.locator('.newMenu input').nth(i).fill(t)
-      g.locator('.newMenu input').nth(2).press('Enter');g.wait_for_timeout(80)
-    assert dishes()==[' / 지난주 메뉴 / ']
-    assert '장볼 것' not in g.inner_text('#kitchen')
+    # 주간 추천과 낱개 추천을 한 날짜에 함께 옮긴다.
+    assert not g.locator('.newMenu,#saveMenu,#menuList input[type=text],[aria-label="추천 메뉴 추가"]').count()
     g.click('#putMenu');assert '선택해' in g.inner_text('#toast')
-    new('한식','국(매운) <b>','두부(반 모), 계란');assert dishes()==['한식 / 국(매운) <b> / 두부(반 모), 계란',' / 지난주 메뉴 / ']
-    g.click('#menuList tr:nth-child(2) .rename');g.fill('#menuList [data-part="0"] input','일식');g.fill('#menuList [data-part="1"] input','고친 메뉴');g.click('#saveMenu');g.wait_for_timeout(80)
-    assert dishes()[1]=='일식 / 고친 메뉴 / '
-    g.check('#menuList tr:nth-child(1) input')
     g.click('#days tr:nth-child(3) th');assert '1일(금)' in g.inner_text('#putMenu')
-    g.fill('[name=fri]','원래 메뉴');g.click('#putMenu');assert g.input_value('[name=fri]')=='[한식] 국(매운) <b> (두부(반 모), 계란)'
-    g.click('#saveWeek');g.click('#later');g.click('#earlier');assert g.input_value('[name=fri]').startswith('[한식]')
-    g.click('#cutMenu');g.wait_for_timeout(80);assert dishes()==['일식 / 고친 메뉴 / ']
-    g.check('#menuList input');g.click('#cutMenu');g.wait_for_timeout(80);assert dishes()==['']
-    new('멕시코','치폴레 닭가슴살 볼','닭가슴살, 양배추');new('일식','도전! 굴 배추 전골','굴, 배추, 무, 다시마');new('한식','두부부침, 시금치나물','두부, 계란')
-    g.click('#menuList tr:nth-child(2) .rename')
+    g.fill('[name=fri]','원래 메뉴')
+    g.fill('#basket','직접 작성')
+    g.locator('#menuList li').filter(has_text='두부부침').locator('input').check()
+    g.locator('#menuList li').filter(has_text='테스트국').locator('span').click()
+    assert g.locator('#menuList input:checked').count()==2
+    g.evaluate('window.failWrite=true')
+    g.click('#putMenu');g.wait_for_selector('#putMenu:enabled')
+    assert g.locator('#menuList input:checked').count()==2 and g.input_value('[name=fri]')=='원래 메뉴'
+    assert not g.locator('#shopping li').count()
+    g.evaluate('window.failWrite=false')
+    g.click('#putMenu');g.wait_for_selector('#putMenu:enabled')
+    assert g.input_value('[name=fri]').splitlines()==['원래 메뉴','두부부침','테스트국']
+    assert g.locator('#menuList input').count()==2 and '지난주 메뉴' in g.inner_text('#menuList')
+    assert g.input_value('#basket')=='직접 작성'
+    def items():return g.locator('#shopping span').all_inner_texts()
+    assert items()==['두부','계란','대파(반 개)'],items()
+    g.click('#saveBasket');g.click('#later');assert not items()
+    g.click('#earlier');assert len(items())==3 and '테스트국' in g.input_value('[name=fri]')
+    g.locator('#shopping input').first.check();g.locator('#shopping input').last.check()
+    g.click('#cutBasket');g.wait_for_selector('#cutBasket:enabled')
+    assert items()==['계란'] and g.input_value('#basket')=='직접 작성'
+    g.click('#later');g.click('#earlier');assert items()==['계란']
+    g.evaluate('document.getElementById("toast").hidden=true')
+    g.locator('#basket').evaluate("el=>el.parentElement.scrollIntoView()")
+    g.screenshot(path=f'{HERE}/menu{w}.png')
+    g.locator('#menuList input').first.check();g.click('#cutMenu');g.wait_for_selector('#cutMenu:enabled')
+    assert g.locator('#menuList input').count()==1
     assert g.evaluate('document.documentElement.scrollWidth')<=w
     g.evaluate('scrollTo(0,0)');g.wait_for_timeout(300);g.screenshot(path=f'{HERE}/k{w}.png',full_page=True)
     # 구글 로그인 창은 window.open으로 열린다
