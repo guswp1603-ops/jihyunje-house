@@ -126,8 +126,25 @@ with P() as p:
     fr.locator('[data-action=rename]').click()
     fr.locator('.fold').click();assert not fr.locator('ul').is_visible()
     fr.locator('.fold').click();assert fr.locator('.urgent span').inner_text()=='새 이름'
-    add('한 주 추천 메뉴',title='2027-01-04',mon='두부부침',sun='미역국',memo='대파')
-    assert '미역국' in g.inner_text('section[aria-label="한 주 추천 메뉴"]')
+    # 추천 메뉴: 한 주 묶음도 낱개로 보이고, 바로 추가, 수정, 삭제, 식단표에 넣기
+    def dishes():return g.locator('#menuList .rename').all_inner_texts()
+    assert dishes()==['지난주 메뉴'] and '12월' not in g.inner_text('section[aria-label="한 주 추천 메뉴"]')
+    g.click('#putMenu');assert '선택해' in g.inner_text('#toast')
+    g.fill('#menuName','새 <b>메뉴');g.press('#menuName','Enter');g.wait_for_timeout(80)
+    assert dishes()==['새 <b>메뉴','지난주 메뉴']
+    g.click('#menuList li:nth-child(2) .rename');g.fill('#menuList .editName','고친 메뉴');g.click('#saveMenu');g.wait_for_timeout(80)
+    assert dishes()==['새 <b>메뉴','고친 메뉴']
+    g.check('#menuList li:nth-child(2) input')
+    g.click('#days tr:nth-child(3) th');assert '1일(금)' in g.inner_text('#putMenu')
+    g.fill('[name=fri]','원래 메뉴');g.click('#putMenu');assert g.input_value('[name=fri]')=='고친 메뉴'
+    g.click('#toast button');assert g.input_value('[name=fri]')=='원래 메뉴'
+    g.click('#putMenu');g.click('#saveWeek');g.click('#later');g.click('#earlier');assert g.input_value('[name=fri]')=='고친 메뉴'
+    g.click('#cutMenu');g.wait_for_timeout(80);assert dishes()==['새 <b>메뉴']
+    g.click('#toast button');g.wait_for_timeout(80);assert dishes()==['새 <b>메뉴','고친 메뉴']
+    g.check('#menuList li:nth-child(1) input');g.click('#cutMenu');g.wait_for_timeout(80);assert dishes()==['고친 메뉴']
+    g.click('#toast button');g.wait_for_timeout(80);assert len(dishes())==2
+    for t in ['[한식] 두부부침, 시금치나물 (두부, 계란)','[일식] 도전! 굴 배추 전골 (굴, 배추, 무, 다시마)']:
+      g.fill('#menuName',t);g.press('#menuName','Enter');g.wait_for_timeout(80)
     assert g.evaluate('document.documentElement.scrollWidth')<=w
     g.evaluate('scrollTo(0,0)');g.wait_for_timeout(300);g.screenshot(path=f'{HERE}/k{w}.png',full_page=True)
     # 구글 로그인 창은 window.open으로 열린다
